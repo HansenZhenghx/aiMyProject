@@ -8,11 +8,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { ProposalItem } from "@/lib/ai/schemas/proposal-items";
 import { proposalItemTitle } from "@/lib/ai/schemas/proposal-items";
+import { resolveProjectId } from "@/lib/constants/legacy-projects";
 
 type Message = { role: "user" | "assistant"; content: string };
 
 export function ProjectAiPanel({ projectId }: { projectId: string }) {
   const router = useRouter();
+  const resolvedProjectId = resolveProjectId(projectId);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -32,7 +34,7 @@ export function ProjectAiPanel({ projectId }: { projectId: string }) {
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, message: text }),
+        body: JSON.stringify({ projectId: resolvedProjectId, message: text }),
       });
       const data = (await res.json()) as {
         reply?: string;
@@ -41,7 +43,12 @@ export function ProjectAiPanel({ projectId }: { projectId: string }) {
       };
 
       if (!res.ok) {
-        toast.error(data.error ?? "对话失败");
+        const errMsg = data.error ?? "对话失败";
+        toast.error("AI 对话失败，请查看助手面板说明");
+        setMessages((m) => [
+          ...m,
+          { role: "assistant", content: `⚠️ ${errMsg}` },
+        ]);
         return;
       }
 
@@ -62,7 +69,7 @@ export function ProjectAiPanel({ projectId }: { projectId: string }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        projectId,
+        projectId: resolvedProjectId,
         sourceLabel: "AI 对话",
         items: pendingProposals,
       }),
@@ -75,7 +82,7 @@ export function ProjectAiPanel({ projectId }: { projectId: string }) {
 
     toast.success("已提交到提案收件箱");
     setPendingProposals([]);
-    router.refresh();
+    router.push("/inbox");
   };
 
   return (
@@ -115,7 +122,12 @@ export function ProjectAiPanel({ projectId }: { projectId: string }) {
                 <li key={i}>{proposalItemTitle(p)}</li>
               ))}
             </ul>
-            <Button size="sm" className="w-full" onClick={submitToInbox}>
+            <Button
+              type="button"
+              size="sm"
+              className="w-full"
+              onClick={submitToInbox}
+            >
               提交到收件箱
             </Button>
           </div>
@@ -126,10 +138,15 @@ export function ProjectAiPanel({ projectId }: { projectId: string }) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="输入指令…"
-            onKeyDown={(e) => e.key === "Enter" && send()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void send();
+              }
+            }}
             disabled={loading}
           />
-          <Button onClick={send} disabled={loading}>
+          <Button type="button" onClick={send} disabled={loading}>
             {loading ? "…" : "发送"}
           </Button>
         </div>

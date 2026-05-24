@@ -282,7 +282,11 @@ export function CreateProjectPanel() {
       toast.success(`项目「${data.project?.name}」已创建${extra}`);
       setOpen(false);
       reset();
-      router.push(`/projects/${data.project?.id}/board`);
+      if (!data.project?.id) {
+        toast.error("创建成功但未返回项目 ID");
+        return;
+      }
+      router.push(`/projects/${data.project.id}/board`);
       router.refresh();
     } finally {
       setCreating(false);

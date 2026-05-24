@@ -27,6 +27,9 @@ export function SettingsForm() {
   const [suggestConfigured, setSuggestConfigured] = useState(false);
   const [chatConfigured, setChatConfigured] = useState(false);
   const [meetingConfigured, setMeetingConfigured] = useState(false);
+  const [clearSuggest, setClearSuggest] = useState(false);
+  const [clearChat, setClearChat] = useState(false);
+  const [clearMeeting, setClearMeeting] = useState(false);
   const [feishuWebhook, setFeishuWebhook] = useState("");
   const [feishuConfigured, setFeishuConfigured] = useState(false);
 
@@ -59,9 +62,9 @@ export function SettingsForm() {
         body: JSON.stringify({
           obsidianVaultPath,
           difyBaseUrl,
-          ...(difyKeySuggest.trim() ? { difyKeySuggest: difyKeySuggest.trim() } : {}),
-          ...(difyKeyChat.trim() ? { difyKeyChat: difyKeyChat.trim() } : {}),
-          ...(difyKeyMeeting.trim() ? { difyKeyMeeting: difyKeyMeeting.trim() } : {}),
+          ...(clearSuggest ? { difyKeySuggest: "" } : difyKeySuggest.trim() ? { difyKeySuggest: difyKeySuggest.trim() } : {}),
+          ...(clearChat ? { difyKeyChat: "" } : difyKeyChat.trim() ? { difyKeyChat: difyKeyChat.trim() } : {}),
+          ...(clearMeeting ? { difyKeyMeeting: "" } : difyKeyMeeting.trim() ? { difyKeyMeeting: difyKeyMeeting.trim() } : {}),
           ...(feishuWebhook.trim() ? { feishuWebhook: feishuWebhook.trim() } : {}),
         }),
       });
@@ -71,9 +74,12 @@ export function SettingsForm() {
         return;
       }
       toast.success("设置已保存");
-      if (difyKeySuggest.trim()) setSuggestConfigured(true);
-      if (difyKeyChat.trim()) setChatConfigured(true);
-      if (difyKeyMeeting.trim()) setMeetingConfigured(true);
+      if (clearSuggest) { setSuggestConfigured(false); setClearSuggest(false); }
+      else if (difyKeySuggest.trim()) setSuggestConfigured(true);
+      if (clearChat) { setChatConfigured(false); setClearChat(false); }
+      else if (difyKeyChat.trim()) setChatConfigured(true);
+      if (clearMeeting) { setMeetingConfigured(false); setClearMeeting(false); }
+      else if (difyKeyMeeting.trim()) setMeetingConfigured(true);
       if (feishuWebhook.trim()) setFeishuConfigured(true);
       setDifyKeySuggest("");
       setDifyKeyChat("");
@@ -109,48 +115,96 @@ export function SettingsForm() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="dify-suggest">建项 Workflow API Key</Label>
-            <Input
-              id="dify-suggest"
-              type="password"
-              value={difyKeySuggest}
-              onChange={(e) => setDifyKeySuggest(e.target.value)}
-              placeholder={
-                suggestConfigured
-                  ? "已配置 — 输入新 Key 可覆盖，留空则保持不变"
-                  : "app-..."
-              }
-              autoComplete="off"
-            />
+            <div className="flex gap-2">
+              <Input
+                id="dify-suggest"
+                type="password"
+                value={difyKeySuggest}
+                onChange={(e) => { setDifyKeySuggest(e.target.value); setClearSuggest(false); }}
+                placeholder={
+                  clearSuggest
+                    ? "保存后将清除此 Key"
+                    : suggestConfigured
+                    ? "已配置 — 输入新 Key 可覆盖，留空则保持不变"
+                    : "app-..."
+                }
+                autoComplete="off"
+                className={clearSuggest ? "opacity-50" : ""}
+                disabled={clearSuggest}
+              />
+              {suggestConfigured && !clearSuggest && (
+                <Button type="button" variant="outline" size="sm" onClick={() => { setClearSuggest(true); setDifyKeySuggest(""); }}>
+                  清除
+                </Button>
+              )}
+              {clearSuggest && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setClearSuggest(false)}>
+                  撤销
+                </Button>
+              )}
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="dify-chat">对话 Workflow API Key</Label>
-            <Input
-              id="dify-chat"
-              type="password"
-              value={difyKeyChat}
-              onChange={(e) => setDifyKeyChat(e.target.value)}
-              placeholder={
-                chatConfigured
-                  ? "已配置 — 输入新 Key 可覆盖，留空则保持不变"
-                  : "app-..."
-              }
-              autoComplete="off"
-            />
+            <div className="flex gap-2">
+              <Input
+                id="dify-chat"
+                type="password"
+                value={difyKeyChat}
+                onChange={(e) => { setDifyKeyChat(e.target.value); setClearChat(false); }}
+                placeholder={
+                  clearChat
+                    ? "保存后将清除此 Key"
+                    : chatConfigured
+                    ? "已配置 — 输入新 Key 可覆盖，留空则保持不变"
+                    : "app-..."
+                }
+                autoComplete="off"
+                className={clearChat ? "opacity-50" : ""}
+                disabled={clearChat}
+              />
+              {chatConfigured && !clearChat && (
+                <Button type="button" variant="outline" size="sm" onClick={() => { setClearChat(true); setDifyKeyChat(""); }}>
+                  清除
+                </Button>
+              )}
+              {clearChat && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setClearChat(false)}>
+                  撤销
+                </Button>
+              )}
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="dify-meeting">会议抽取 Workflow API Key</Label>
-            <Input
-              id="dify-meeting"
-              type="password"
-              value={difyKeyMeeting}
-              onChange={(e) => setDifyKeyMeeting(e.target.value)}
-              placeholder={
-                meetingConfigured
-                  ? "已配置 — 输入新 Key 可覆盖，留空则保持不变"
-                  : "app-..."
-              }
-              autoComplete="off"
-            />
+            <div className="flex gap-2">
+              <Input
+                id="dify-meeting"
+                type="password"
+                value={difyKeyMeeting}
+                onChange={(e) => { setDifyKeyMeeting(e.target.value); setClearMeeting(false); }}
+                placeholder={
+                  clearMeeting
+                    ? "保存后将清除此 Key"
+                    : meetingConfigured
+                    ? "已配置 — 输入新 Key 可覆盖，留空则保持不变"
+                    : "app-..."
+                }
+                autoComplete="off"
+                className={clearMeeting ? "opacity-50" : ""}
+                disabled={clearMeeting}
+              />
+              {meetingConfigured && !clearMeeting && (
+                <Button type="button" variant="outline" size="sm" onClick={() => { setClearMeeting(true); setDifyKeyMeeting(""); }}>
+                  清除
+                </Button>
+              )}
+              {clearMeeting && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setClearMeeting(false)}>
+                  撤销
+                </Button>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
