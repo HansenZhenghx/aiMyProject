@@ -32,10 +32,11 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
     });
   };
 
-  const [ignoring, setIgnoring] = useState<string | null>(null);
+  const [pendingBatch, setPendingBatch] = useState<string | null>(null);
 
   const ignoreBatch = async (batchId: string) => {
-    setIgnoring(batchId);
+    if (!confirm("确认忽略该批全部提案？此操作不可撤销。")) return;
+    setPendingBatch(batchId);
     try {
       const res = await fetch(`/api/proposals/${batchId}/ignore`, {
         method: "POST",
@@ -48,9 +49,10 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
       }
 
       toast.success("已忽略该批提案");
+      setSelected((prev) => { const next = { ...prev }; delete next[batchId]; return next; });
       router.refresh();
     } finally {
-      setIgnoring(null);
+      setPendingBatch(null);
     }
   };
 
@@ -63,21 +65,26 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
       return;
     }
 
-    const res = await fetch(`/api/proposals/${batch.id}/apply`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ indexes }),
-    });
+    setPendingBatch(batch.id);
+    try {
+      const res = await fetch(`/api/proposals/${batch.id}/apply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ indexes }),
+      });
 
-    if (!res.ok) {
-      const err = (await res.json()) as { error?: string };
-      toast.error(err.error ?? "应用失败");
-      return;
+      if (!res.ok) {
+        const err = (await res.json()) as { error?: string };
+        toast.error(err.error ?? "应用失败");
+        return;
+      }
+
+      toast.success(`已应用 ${indexes.length} 条到「${batch.projectName}」`);
+      setSelected((prev) => ({ ...prev, [batch.id]: [] }));
+      router.refresh();
+    } finally {
+      setPendingBatch(null);
     }
-
-    toast.success(`已应用 ${indexes.length} 条到「${batch.projectName}」`);
-    setSelected((prev) => ({ ...prev, [batch.id]: [] }));
-    router.refresh();
   };
 
   return (
@@ -116,15 +123,18 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
                   </Link>
                 </div>
                 <div className="flex gap-2">
-                  <Button onClick={() => applyBatch(batch)}>
+                  <Button
+                    disabled={pendingBatch === batch.id}
+                    onClick={() => applyBatch(batch)}
+                  >
                     应用选中 ({picked})
                   </Button>
                   <Button
                     variant="outline"
-                    disabled={ignoring === batch.id}
+                    disabled={pendingBatch === batch.id}
                     onClick={() => ignoreBatch(batch.id)}
                   >
-                    忽略整批
+                    {pendingBatch === batch.id ? "处理中…" : "忽略整批"}
                   </Button>
                 </div>
               </div>
