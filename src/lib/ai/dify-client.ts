@@ -14,6 +14,7 @@ export class DifyApiError extends Error {
     public readonly body: string,
   ) {
     super(`Dify API error ${status}: ${body.slice(0, 200)}`);
+    Object.setPrototypeOf(this, DifyApiError.prototype);
   }
 }
 
@@ -77,7 +78,11 @@ export async function runDifyWorkflow(
     throw new Error("Dify Workflow 未返回 result 输出变量，请检查 Workflow 配置");
   }
 
-  return JSON.parse(resultStr);
+  try {
+    return JSON.parse(resultStr);
+  } catch {
+    throw new Error(`Dify result 不是合法 JSON: ${resultStr.slice(0, 100)}`);
+  }
 }
 
 export function formatDifyError(error: unknown): string {
@@ -95,7 +100,7 @@ export function formatDifyError(error: unknown): string {
   if (msg.includes("ECONNREFUSED") || msg.includes("fetch failed")) {
     return "无法连接到 Dify，请确认 Docker 容器正在运行且 Base URL 正确。";
   }
-  if (msg.includes("result") || msg.includes("JSON")) {
+  if (msg.includes("result 输出变量") || msg.includes("JSON") || msg.includes("result 不是合法")) {
     return `Workflow 输出格式异常，请检查 Dify 中 result 变量是否为合法 JSON。\n详情：${msg.slice(0, 180)}`;
   }
 
