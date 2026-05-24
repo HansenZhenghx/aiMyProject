@@ -157,6 +157,8 @@ export class NoteService {
           obsidianRelativePath: file.relativePath,
           pmUpdated: file.frontmatter.pm_updated,
           createdAt: new Date(),
+          sourceType: "manual",
+          analysisStatus: "done",
         });
         imported++;
       } else {
