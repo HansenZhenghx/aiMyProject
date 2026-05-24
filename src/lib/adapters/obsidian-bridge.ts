@@ -127,6 +127,7 @@ export class ObsidianBridge {
   }
 
   saveArticleFile(projectFolder: string, filename: string, buffer: Buffer): string {
+    this.assertVaultExists();
     this.ensureArticlesDir(projectFolder);
     const dest = path.join(this.articlesDir(projectFolder), filename);
     fs.writeFileSync(dest, buffer);
@@ -147,6 +148,7 @@ export class ObsidianBridge {
     };
     body: string;
   }): string {
+    this.assertVaultExists();
     this.ensureKnowledgeDir(input.projectFolder);
     const filename = `${input.slug}-${input.knowledgeId.slice(0, 8)}.md`;
     const relativePath = this.toRelative(
@@ -163,6 +165,7 @@ export class ObsidianBridge {
     const dir = this.knowledgeDir(projectFolder);
     if (!fs.existsSync(dir)) return [];
     const results: Array<{ relativePath: string; title: string; frontmatter: Record<string, unknown>; body: string }> = [];
+    // shallow scan only — subdirectories are not traversed
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (!entry.name.endsWith(".md")) continue;
       const full = path.join(dir, entry.name);
