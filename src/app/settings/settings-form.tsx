@@ -13,6 +13,7 @@ type SettingsPayload = {
   difyKeySuggestConfigured?: boolean;
   difyKeyChatConfigured?: boolean;
   difyKeyMeetingConfigured?: boolean;
+  difyKeyKnowledgeConfigured?: boolean;
   feishuWebhookConfigured?: boolean;
 };
 
@@ -24,12 +25,15 @@ export function SettingsForm() {
   const [difyKeySuggest, setDifyKeySuggest] = useState("");
   const [difyKeyChat, setDifyKeyChat] = useState("");
   const [difyKeyMeeting, setDifyKeyMeeting] = useState("");
+  const [difyKeyKnowledge, setDifyKeyKnowledge] = useState("");
   const [suggestConfigured, setSuggestConfigured] = useState(false);
   const [chatConfigured, setChatConfigured] = useState(false);
   const [meetingConfigured, setMeetingConfigured] = useState(false);
+  const [knowledgeConfigured, setKnowledgeConfigured] = useState(false);
   const [clearSuggest, setClearSuggest] = useState(false);
   const [clearChat, setClearChat] = useState(false);
   const [clearMeeting, setClearMeeting] = useState(false);
+  const [clearKnowledge, setClearKnowledge] = useState(false);
   const [feishuWebhook, setFeishuWebhook] = useState("");
   const [feishuConfigured, setFeishuConfigured] = useState(false);
 
@@ -44,6 +48,7 @@ export function SettingsForm() {
         setSuggestConfigured(data.difyKeySuggestConfigured ?? false);
         setChatConfigured(data.difyKeyChatConfigured ?? false);
         setMeetingConfigured(data.difyKeyMeetingConfigured ?? false);
+        setKnowledgeConfigured(data.difyKeyKnowledgeConfigured ?? false);
         setFeishuConfigured(data.feishuWebhookConfigured ?? false);
       } catch {
         toast.error("无法加载设置");
@@ -65,6 +70,7 @@ export function SettingsForm() {
           ...(clearSuggest ? { difyKeySuggest: "" } : difyKeySuggest.trim() ? { difyKeySuggest: difyKeySuggest.trim() } : {}),
           ...(clearChat ? { difyKeyChat: "" } : difyKeyChat.trim() ? { difyKeyChat: difyKeyChat.trim() } : {}),
           ...(clearMeeting ? { difyKeyMeeting: "" } : difyKeyMeeting.trim() ? { difyKeyMeeting: difyKeyMeeting.trim() } : {}),
+          ...(clearKnowledge ? { difyKeyKnowledge: "" } : difyKeyKnowledge.trim() ? { difyKeyKnowledge: difyKeyKnowledge.trim() } : {}),
           ...(feishuWebhook.trim() ? { feishuWebhook: feishuWebhook.trim() } : {}),
         }),
       });
@@ -80,10 +86,13 @@ export function SettingsForm() {
       else if (difyKeyChat.trim()) setChatConfigured(true);
       if (clearMeeting) { setMeetingConfigured(false); setClearMeeting(false); }
       else if (difyKeyMeeting.trim()) setMeetingConfigured(true);
+      if (clearKnowledge) { setKnowledgeConfigured(false); setClearKnowledge(false); }
+      else if (difyKeyKnowledge.trim()) setKnowledgeConfigured(true);
       if (feishuWebhook.trim()) setFeishuConfigured(true);
       setDifyKeySuggest("");
       setDifyKeyChat("");
       setDifyKeyMeeting("");
+      setDifyKeyKnowledge("");
       setFeishuWebhook("");
     } finally {
       setSaving(false);
@@ -201,6 +210,37 @@ export function SettingsForm() {
               )}
               {clearMeeting && (
                 <Button type="button" variant="outline" size="sm" onClick={() => setClearMeeting(false)}>
+                  撤销
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="dify-knowledge">AI 整理 Workflow Key</Label>
+            <div className="flex gap-2">
+              <Input
+                id="dify-knowledge"
+                type="password"
+                value={difyKeyKnowledge}
+                onChange={(e) => { setDifyKeyKnowledge(e.target.value); setClearKnowledge(false); }}
+                placeholder={
+                  clearKnowledge
+                    ? "保存后将清除此 Key"
+                    : knowledgeConfigured
+                    ? "已配置 — 输入新 Key 可覆盖，留空则保持不变"
+                    : "app-..."
+                }
+                autoComplete="off"
+                className={clearKnowledge ? "opacity-50" : ""}
+                disabled={clearKnowledge}
+              />
+              {knowledgeConfigured && !clearKnowledge && (
+                <Button type="button" variant="outline" size="sm" onClick={() => { setClearKnowledge(true); setDifyKeyKnowledge(""); }}>
+                  清除
+                </Button>
+              )}
+              {clearKnowledge && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setClearKnowledge(false)}>
                   撤销
                 </Button>
               )}

@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
     difyKeySuggest?: string;
     difyKeyChat?: string;
     difyKeyMeeting?: string;
+    difyKeyKnowledge?: string;
     feishuWebhook?: string;
   };
 

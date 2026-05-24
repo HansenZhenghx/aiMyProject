@@ -6,6 +6,7 @@ export type DifyConfig = {
   keySuggest: string;
   keyChat: string;
   keyMeeting: string;
+  keyKnowledge: string;
 };
 
 export class DifyApiError extends Error {
@@ -42,8 +43,12 @@ export async function resolveDifyConfig(
     process.env.DIFY_KEY_MEETING?.trim() ||
     (await settings.getDifyKeyMeeting())?.trim() ||
     "";
+  const keyKnowledge =
+    process.env.DIFY_KEY_KNOWLEDGE?.trim() ||
+    (await settings.getDifyKeyKnowledge())?.trim() ||
+    "";
 
-  return { baseUrl, keySuggest, keyChat, keyMeeting };
+  return { baseUrl, keySuggest, keyChat, keyMeeting, keyKnowledge };
 }
 
 export async function runDifyWorkflow(

@@ -17,6 +17,7 @@ const KEYS = {
   difyKeySuggest: "dify_key_suggest",
   difyKeyChat: "dify_key_chat",
   difyKeyMeeting: "dify_key_meeting",
+  difyKeyKnowledge: "dify_key_knowledge",
 } as const;
 
 export class SettingsService {
@@ -59,18 +60,21 @@ export class SettingsService {
   async getDifyKeySuggest() { return this.get(KEYS.difyKeySuggest); }
   async getDifyKeyChat() { return this.get(KEYS.difyKeyChat); }
   async getDifyKeyMeeting() { return this.get(KEYS.difyKeyMeeting); }
+  async getDifyKeyKnowledge() { return this.get(KEYS.difyKeyKnowledge); }
 
   async getIntegrationSettings() {
     const feishuWebhook = await this.get(KEYS.feishuWebhook);
     const difyKeySuggest = await this.get(KEYS.difyKeySuggest);
     const difyKeyChat = await this.get(KEYS.difyKeyChat);
     const difyKeyMeeting = await this.get(KEYS.difyKeyMeeting);
+    const difyKeyKnowledge = await this.get(KEYS.difyKeyKnowledge);
     return {
       obsidianVaultPath: await this.get(KEYS.obsidianVaultPath),
       difyBaseUrl: await this.get(KEYS.difyBaseUrl),
       difyKeySuggestConfigured: Boolean(difyKeySuggest?.trim()),
       difyKeyChatConfigured: Boolean(difyKeyChat?.trim()),
       difyKeyMeetingConfigured: Boolean(difyKeyMeeting?.trim()),
+      difyKeyKnowledgeConfigured: Boolean(difyKeyKnowledge?.trim()),
       feishuWebhookConfigured: Boolean(feishuWebhook?.trim()),
     };
   }
@@ -81,6 +85,7 @@ export class SettingsService {
     difyKeySuggest?: string;
     difyKeyChat?: string;
     difyKeyMeeting?: string;
+    difyKeyKnowledge?: string;
     feishuWebhook?: string;
   }) {
     if (input.obsidianVaultPath !== undefined) {
@@ -103,6 +108,11 @@ export class SettingsService {
       input.difyKeyMeeting.trim()
         ? await this.set(KEYS.difyKeyMeeting, input.difyKeyMeeting.trim())
         : await this.deleteKey(KEYS.difyKeyMeeting);
+    }
+    if (input.difyKeyKnowledge !== undefined) {
+      input.difyKeyKnowledge.trim()
+        ? await this.set(KEYS.difyKeyKnowledge, input.difyKeyKnowledge.trim())
+        : await this.deleteKey(KEYS.difyKeyKnowledge);
     }
     if (input.feishuWebhook !== undefined) {
       input.feishuWebhook.trim()
