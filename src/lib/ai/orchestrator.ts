@@ -142,3 +142,39 @@ export async function extractMeeting(
     throw new Error(formatDifyError(error), { cause: error });
   }
 }
+
+export async function analyzeNotes(
+  db: AppDatabase,
+  projectId: string,
+  noteContents: Array<{ noteId: string; title: string; text: string }>,
+): Promise<{ batchId: string; itemCount: number } | null> {
+  const dify = await resolveDifyConfig(db);
+  if (!dify?.keyKnowledge) {
+    return null; // 未配置 key，静默跳过
+  }
+
+  const context = await buildProjectContext(db, projectId);
+  const combined = noteContents
+    .map((n) => `## ${n.title}\n\n${n.text}`)
+    .join("\n\n---\n\n")
+    .slice(0, 16000);
+
+  try {
+    const raw = await runDifyWorkflow(dify.baseUrl, dify.keyKnowledge, {
+      context,
+      content: combined,
+    });
+    const parsed = meetingExtractionSchema.parse(raw);
+
+    // Import here to avoid circular dep
+    const { ProposalService } = await import("@/lib/domain/proposal-service");
+    const batch = await new ProposalService(db).createBatch({
+      projectId,
+      items: parsed.items.map((e) => e.item),
+      sourceLabel: "AI 整理笔记",
+    });
+    return { batchId: batch.id, itemCount: parsed.items.length };
+  } catch (error) {
+    throw new Error(formatDifyError(error), { cause: error });
+  }
+}
