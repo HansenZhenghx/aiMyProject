@@ -140,7 +140,11 @@ export function ProjectNotesClient({
         return;
       }
       toast.success(`已上传并提取文本：${data.title ?? file.name}`);
-      await loadNotes();
+      try {
+        await loadNotes();
+      } catch {
+        toast.error("刷新笔记列表失败");
+      }
       router.refresh();
     } finally {
       setUploading(false);
@@ -171,7 +175,11 @@ export function ProjectNotesClient({
           `AI 已分析 ${data.notesAnalyzed} 篇笔记，生成 ${data.itemCount} 条提案，请前往收件箱审核`,
         );
       }
-      await loadNotes();
+      try {
+        await loadNotes();
+      } catch {
+        toast.error("刷新笔记列表失败");
+      }
       router.refresh();
     } finally {
       setAnalyzing(false);
@@ -258,6 +266,8 @@ export function ProjectNotesClient({
             {syncing ? "同步中…" : "从 Vault 同步"}
           </Button>
           <label
+            tabIndex={uploading || !vaultPath || !obsidianFolder ? -1 : 0}
+            aria-disabled={uploading || !vaultPath || !obsidianFolder}
             className={cn(
               buttonVariants({ variant: "outline" }),
               (uploading || !vaultPath || !obsidianFolder) && "pointer-events-none opacity-50",
@@ -397,9 +407,10 @@ export function ProjectNotesClient({
                     className={cn(
                       "text-xs",
                       n.analysisStatus === "pending" && "border-amber-400 text-amber-600",
+                      n.analysisStatus === "analyzing" && "border-blue-400 text-blue-600",
                     )}
                   >
-                    {n.analysisStatus === "done" ? "已分析" : "待分析"}
+                    {n.analysisStatus === "done" ? "已分析" : n.analysisStatus === "analyzing" ? "分析中…" : "待分析"}
                   </Badge>
                 </TableCell>
                 <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
