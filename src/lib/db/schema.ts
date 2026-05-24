@@ -84,6 +84,12 @@ export const notes = sqliteTable("notes", {
   obsidianRelativePath: text("obsidian_relative_path"),
   pmUpdated: text("pm_updated"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  // new fields
+  sourceType: text("source_type").notNull().default("manual"),
+  originalFileName: text("original_file_name"),
+  mimeType: text("mime_type"),
+  analysisStatus: text("analysis_status").notNull().default("pending"),
+  obsidianArticlePath: text("obsidian_article_path"),
 });
 
 export const knowledgeEntries = sqliteTable("knowledge_entries", {
@@ -95,6 +101,9 @@ export const knowledgeEntries = sqliteTable("knowledge_entries", {
   entryType: text("entry_type").notNull().default("general"),
   tagsJson: text("tags_json"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  // new fields
+  obsidianRelativePath: text("obsidian_relative_path"),
+  sourceNoteId: text("source_note_id"),
 });
 
 export const aiProposals = sqliteTable("ai_proposals", {
