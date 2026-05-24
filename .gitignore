@@ -6,4 +6,8 @@ storage/
 .env.local
 .worktrees/
 *.db
+*:memory:*
+:memory:
+:memory:-shm
+:memory:-wal
 .DS_Store
