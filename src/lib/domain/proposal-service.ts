@@ -111,4 +111,11 @@ export class ProposalService {
       })
       .where(eq(schema.aiProposals.id, id));
   }
+
+  async ignore(id: string) {
+    await this.db
+      .update(schema.aiProposals)
+      .set({ status: "ignored" })
+      .where(eq(schema.aiProposals.id, id));
+  }
 }

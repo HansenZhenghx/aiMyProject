@@ -59,4 +59,8 @@ export class GoalService {
       .limit(1);
     return row;
   }
+
+  async delete(id: string) {
+    await this.db.delete(schema.goals).where(eq(schema.goals.id, id));
+  }
 }
