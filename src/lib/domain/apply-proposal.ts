@@ -33,6 +33,7 @@ export async function applyProposalItems(
     const item = items[index]!;
     try {
       const result = await applyOneItem(item, row.projectId, {
+        db,
         taskService,
         goalService,
         knowledgeService,
@@ -61,13 +62,14 @@ async function applyOneItem(
   item: ProposalItem,
   projectId: string,
   deps: {
+    db: AppDatabase;
     taskService: TaskService;
     goalService: GoalService;
     knowledgeService: KnowledgeService;
     activityLog: ActivityLogService;
   },
 ): Promise<{ entityType: string; entityId?: string }> {
-  const { taskService, goalService, knowledgeService, activityLog } = deps;
+  const { db, taskService, goalService, knowledgeService, activityLog } = deps;
 
   switch (item.type) {
     case "new_task": {
@@ -163,19 +165,39 @@ async function applyOneItem(
           : item.type === "decision"
             ? "decision"
             : "risk";
-      const entry = await knowledgeService.create({
-        projectId,
-        title,
-        content,
-        entryType,
-        tags: item.type === "knowledge" ? item.tags : [item.type],
-      });
+      const tags = item.type === "knowledge" ? item.tags : [item.type];
+
+      // Try to write to Obsidian; fall back to DB-only if vault not configured
+      let entry;
+      const project = await new (await import("./project-service")).ProjectService(db).getById(projectId);
+      const vaultPath = await new (await import("./settings-service")).SettingsService(db).getObsidianVaultPath();
+
+      if (project?.obsidianFolder && vaultPath?.trim()) {
+        entry = await knowledgeService.createWithObsidian({
+          projectId,
+          title,
+          content,
+          entryType,
+          tags,
+          obsidianFolder: project.obsidianFolder,
+          vaultPath: vaultPath.trim(),
+        });
+      } else {
+        entry = await knowledgeService.create({
+          projectId,
+          title,
+          content,
+          entryType,
+          tags,
+        });
+      }
+
       await activityLog.log({
         projectId,
         entityType: "knowledge",
         entityId: entry.id,
-        action: `proposal_applied_${item.type}`,
-        payload: item,
+        action: "created",
+        payload: { title },
       });
       return { entityType: "knowledge", entityId: entry.id };
     }
