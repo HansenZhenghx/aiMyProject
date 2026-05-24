@@ -3,15 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PrototypeBanner } from "@/components/prototype-banner";
-import { DEMO_PROJECT_ID, mockProject } from "@/lib/mock-data";
+import {
+  DEMO_PROJECT_ID,
+  getProject,
+  mockProjects,
+  totalPendingProposals,
+} from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const PENDING_PROPOSALS = 3;
-
 const mainNav = [
-  { href: "/", label: "仪表盘" },
-  { href: "/inbox", label: "提案收件箱", badge: PENDING_PROPOSALS },
+  { href: "/", label: "总览仪表盘" },
+  { href: "/projects", label: "全部项目" },
+  {
+    href: "/inbox",
+    label: "提案收件箱",
+    badge: totalPendingProposals,
+  },
   { href: "/settings", label: "设置" },
 ];
 
@@ -31,14 +39,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const projectId =
     pathname.match(/\/projects\/([^/]+)/)?.[1] ?? DEMO_PROJECT_ID;
-  const inProject = pathname.startsWith("/projects/");
+  const currentProject = getProject(projectId) ?? mockProjects[0]!;
+  const inProject =
+    pathname.startsWith("/projects/") && pathname !== "/projects";
 
   return (
     <div className="flex min-h-screen flex-col">
       <PrototypeBanner />
       <div className="flex flex-1">
-        <aside className="flex w-56 shrink-0 flex-col border-r bg-muted/30 p-4">
-          <div className="mb-6">
+        <aside className="flex w-60 shrink-0 flex-col border-r bg-muted/30 p-4">
+          <div className="mb-4">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               AI 项目管理
             </p>
@@ -56,40 +66,93 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               >
                 {item.label}
-                {item.badge != null && (
+                {item.badge != null && item.badge > 0 && (
                   <Badge variant="secondary">{item.badge}</Badge>
                 )}
               </Link>
             ))}
           </nav>
 
-          <p className="mb-2 mt-8 text-xs font-medium uppercase text-muted-foreground">
-            当前项目
+          <p className="mb-2 mt-6 text-xs font-medium uppercase text-muted-foreground">
+            我的项目 ({mockProjects.length})
           </p>
-          <p className="mb-3 truncate text-sm font-medium">{mockProject.name}</p>
-          <nav className="space-y-1">
-            {projectNav(projectId).map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "block rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted",
-                  pathname === item.href && "bg-muted font-medium",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
+          <nav className="max-h-48 space-y-0.5 overflow-y-auto">
+            {mockProjects.map((p) => {
+              const active = p.id === projectId && inProject;
+              return (
+                <Link
+                  key={p.id}
+                  href={`/projects/${p.id}/board`}
+                  className={cn(
+                    "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted",
+                    active && "bg-muted font-medium",
+                  )}
+                >
+                  <span
+                    className={cn("h-2 w-2 shrink-0 rounded-full", p.color)}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  {p.pendingProposals > 0 && (
+                    <Badge variant="outline" className="shrink-0 text-xs">
+                      {p.pendingProposals}
+                    </Badge>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
+
+          {inProject && (
+            <>
+              <p className="mb-2 mt-4 text-xs font-medium uppercase text-muted-foreground">
+                当前项目菜单
+              </p>
+              <nav className="space-y-1">
+                {projectNav(projectId).map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "block rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-muted",
+                      pathname === item.href && "bg-muted font-medium",
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+            </>
+          )}
         </aside>
 
         <div className="flex flex-1 flex-col">
           {inProject && (
-            <header className="border-b px-6 py-3">
-              <h1 className="text-lg font-semibold">{mockProject.name}</h1>
-              <p className="text-sm text-muted-foreground">
-                {mockProject.description}
-              </p>
+            <header className="flex items-center justify-between border-b px-6 py-3">
+              <div className="flex items-center gap-3">
+                <span
+                  className={cn(
+                    "h-3 w-3 rounded-full",
+                    currentProject.color,
+                  )}
+                />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-lg font-semibold">
+                      {currentProject.name}
+                    </h1>
+                    <Badge variant="outline">{currentProject.group}</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {currentProject.description}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/projects"
+                className="text-sm text-muted-foreground hover:text-foreground"
+              >
+                切换项目 →
+              </Link>
             </header>
           )}
           <main className="flex-1 overflow-auto p-6">{children}</main>

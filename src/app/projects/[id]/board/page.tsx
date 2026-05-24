@@ -1,23 +1,33 @@
+import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
+  getProject,
+  getTasksByProject,
   KANBAN_COLUMNS,
-  mockTasks,
   PRIORITY_COLORS,
   STATUS_LABELS,
   type TaskStatus,
 } from "@/lib/mock-data";
 
-export default function BoardPage() {
+export default async function BoardPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  if (!getProject(id)) notFound();
+
+  const tasks = getTasksByProject(id);
   const byStatus = (status: TaskStatus) =>
-    mockTasks.filter((t) => t.status === status);
+    tasks.filter((t) => t.status === status);
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-xl font-semibold">看板</h2>
         <p className="text-sm text-muted-foreground">
-          原型为静态展示；正式版支持拖拽改状态
+          仅显示当前项目任务 · 原型为静态展示
         </p>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">

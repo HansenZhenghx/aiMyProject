@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -27,7 +29,7 @@ export function InboxClient() {
       <div>
         <h2 className="text-2xl font-bold tracking-tight">提案收件箱</h2>
         <p className="text-muted-foreground">
-          审核 AI 生成的变更后再落库
+          汇总所有项目的 AI 提案，审核后写入对应项目
         </p>
       </div>
 
@@ -35,10 +37,19 @@ export function InboxClient() {
         <div key={batch.id} className="space-y-3 rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="font-medium">{batch.projectName}</p>
+              <div className="flex items-center gap-2">
+                <p className="font-medium">{batch.projectName}</p>
+                <Badge variant="outline">{batch.itemCount} 条</Badge>
+              </div>
               <p className="text-sm text-muted-foreground">
                 {batch.meetingTitle} · {batch.createdAt}
               </p>
+              <Link
+                href={`/projects/${batch.projectId}/board`}
+                className="text-xs text-primary hover:underline"
+              >
+                打开该项目看板 →
+              </Link>
             </div>
             <Button
               onClick={() => {
@@ -46,7 +57,7 @@ export function InboxClient() {
                   alert("请先勾选要应用的条目");
                   return;
                 }
-                alert(`原型：已应用 ${selected.length} 条提案`);
+                alert(`原型：已应用 ${selected.length} 条至「${batch.projectName}」`);
                 setSelected([]);
               }}
             >
@@ -63,8 +74,8 @@ export function InboxClient() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockProposalItems.map((item) => (
-                <TableRow key={item.index}>
+              {mockProposalItems.slice(0, batch.itemCount).map((item) => (
+                <TableRow key={`${batch.id}-${item.index}`}>
                   <TableCell>
                     <Checkbox
                       checked={selected.includes(item.index)}
