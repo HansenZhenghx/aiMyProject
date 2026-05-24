@@ -64,13 +64,14 @@ export class ObsidianBridge {
     const raw = fs.readFileSync(absolute, "utf-8");
     const parsed = matter(raw);
     const fm = parsed.data as Partial<PmFrontmatter>;
-    if (!fm.pm_id || !fm.pm_note_id) return null;
+    if (!fm.pm_note_id) return null;
+    // backward compat: pm_id may be absent in newer format notes
     const stat = fs.statSync(absolute);
     return {
       relativePath: relativePath.replace(/\\/g, "/"),
       absolutePath: absolute,
       frontmatter: {
-        pm_id: String(fm.pm_id),
+        pm_id: String(fm.pm_id ?? ""),
         pm_note_id: String(fm.pm_note_id),
         pm_type: (fm.pm_type as PmNoteType) ?? "general",
         pm_updated: String(fm.pm_updated ?? new Date().toISOString()),
@@ -102,6 +103,81 @@ export class ObsidianBridge {
     };
 
     walk(dir);
+    return results;
+  }
+
+  sourcesDir(projectFolder: string): string {
+    return path.join(this.projectDir(projectFolder), "sources");
+  }
+
+  articlesDir(projectFolder: string): string {
+    return path.join(this.projectDir(projectFolder), "sources", "articles");
+  }
+
+  knowledgeDir(projectFolder: string): string {
+    return path.join(this.projectDir(projectFolder), "knowledge");
+  }
+
+  ensureArticlesDir(projectFolder: string): void {
+    fs.mkdirSync(this.articlesDir(projectFolder), { recursive: true });
+  }
+
+  ensureKnowledgeDir(projectFolder: string): void {
+    fs.mkdirSync(this.knowledgeDir(projectFolder), { recursive: true });
+  }
+
+  saveArticleFile(projectFolder: string, filename: string, buffer: Buffer): string {
+    this.ensureArticlesDir(projectFolder);
+    const dest = path.join(this.articlesDir(projectFolder), filename);
+    fs.writeFileSync(dest, buffer);
+    return this.toRelative(dest);
+  }
+
+  writeKnowledgeEntry(input: {
+    projectFolder: string;
+    knowledgeId: string;
+    slug: string;
+    frontmatter: {
+      pm_knowledge_id: string;
+      pm_project_id: string;
+      pm_source_note_id: string | null;
+      pm_type: string;
+      tags: string[];
+      pm_created: string;
+    };
+    body: string;
+  }): string {
+    this.ensureKnowledgeDir(input.projectFolder);
+    const filename = `${input.slug}-${input.knowledgeId.slice(0, 8)}.md`;
+    const relativePath = this.toRelative(
+      path.join(this.knowledgeDir(input.projectFolder), filename)
+    );
+    const absolute = this.resolveAbsolute(relativePath);
+    const file = matter.stringify(input.body, input.frontmatter as object);
+    fs.writeFileSync(absolute, file, "utf-8");
+    return relativePath;
+  }
+
+  listMarkdownInKnowledge(projectFolder: string): Array<{ relativePath: string; title: string; frontmatter: Record<string, unknown>; body: string }> {
+    this.assertVaultExists();
+    const dir = this.knowledgeDir(projectFolder);
+    if (!fs.existsSync(dir)) return [];
+    const results: Array<{ relativePath: string; title: string; frontmatter: Record<string, unknown>; body: string }> = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.name.endsWith(".md")) continue;
+      const full = path.join(dir, entry.name);
+      const raw = fs.readFileSync(full, "utf-8");
+      const parsed = matter(raw);
+      const title =
+        parsed.content.split("\n").find((l) => l.startsWith("# "))?.slice(2) ??
+        entry.name.replace(/\.md$/, "");
+      results.push({
+        relativePath: this.toRelative(full),
+        title,
+        frontmatter: parsed.data as Record<string, unknown>,
+        body: parsed.content.trim(),
+      });
+    }
     return results;
   }
 
