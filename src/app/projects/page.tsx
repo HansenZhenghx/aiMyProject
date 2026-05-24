@@ -3,15 +3,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  getProjectStats,
-  mockProjects,
-  type MockProject,
-} from "@/lib/mock-data";
+import { loadAppData } from "@/lib/data/server";
+import type { DbProject } from "@/lib/data/server";
 
-function ProjectCard({ project }: { project: MockProject }) {
-  const stats = getProjectStats(project.id);
-
+function ProjectCard({
+  project,
+  stats,
+}: {
+  project: DbProject;
+  stats: {
+    inProgress: number;
+    todo: number;
+    overdue: number;
+    goals: { id: string; title: string; progress: number }[];
+  };
+}) {
   return (
     <Card>
       <CardHeader>
@@ -20,18 +26,24 @@ function ProjectCard({ project }: { project: MockProject }) {
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-lg">{project.name}</CardTitle>
-              <Badge variant="outline">{project.group}</Badge>
+              <Badge variant="outline">{project.groupLabel}</Badge>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {project.description}
-            </p>
+            {project.description && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {project.description}
+              </p>
+            )}
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap gap-3 text-sm">
-          <span>进行中 <strong>{stats.inProgress}</strong></span>
-          <span>待办 <strong>{stats.todo}</strong></span>
+          <span>
+            进行中 <strong>{stats.inProgress}</strong>
+          </span>
+          <span>
+            待办 <strong>{stats.todo}</strong>
+          </span>
           {stats.overdue > 0 && (
             <span className="text-destructive">
               逾期 <strong>{stats.overdue}</strong>
@@ -52,42 +64,32 @@ function ProjectCard({ project }: { project: MockProject }) {
             </div>
           </div>
         ))}
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Link
-            href={`/projects/${project.id}/board`}
-            className={buttonVariants({ size: "sm" })}
-          >
-            进入看板
-          </Link>
-          {project.pendingProposals > 0 && (
-            <Link
-              href="/inbox"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              {project.pendingProposals} 条提案
-            </Link>
-          )}
-        </div>
+        <Link
+          href={`/projects/${project.id}/board`}
+          className={buttonVariants({ size: "sm" })}
+        >
+          进入看板
+        </Link>
       </CardContent>
     </Card>
   );
 }
 
-export default function ProjectsPage() {
-  const byGroup = (group: MockProject["group"]) =>
-    mockProjects.filter((p) => p.group === group);
+export default async function ProjectsPage() {
+  const today = "2026-05-24";
+  const { projects, allTasks, allGoals } = await loadAppData();
+
+  const groups = ["工作", "个人", "副业"] as const;
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight">全部项目</h2>
-        <p className="text-muted-foreground">
-          并行管理多个项目，侧栏可随时切换当前项目上下文
-        </p>
+        <p className="text-muted-foreground">数据持久化在本地 SQLite</p>
       </div>
 
-      {(["工作", "个人", "副业"] as const).map((group) => {
-        const list = byGroup(group);
+      {groups.map((group) => {
+        const list = projects.filter((p) => p.groupLabel === group);
         if (list.length === 0) return null;
         return (
           <section key={group}>
@@ -95,9 +97,33 @@ export default function ProjectsPage() {
               {group}
             </h3>
             <div className="grid gap-4 lg:grid-cols-2">
-              {list.map((p) => (
-                <ProjectCard key={p.id} project={p} />
-              ))}
+              {list.map((p) => {
+                const tasks = allTasks.filter((t) => t.projectId === p.id);
+                const goals = allGoals.filter((g) => g.projectId === p.id);
+                return (
+                  <ProjectCard
+                    key={p.id}
+                    project={p}
+                    stats={{
+                      inProgress: tasks.filter(
+                        (t) => t.status === "in_progress",
+                      ).length,
+                      todo: tasks.filter((t) => t.status === "todo").length,
+                      overdue: tasks.filter(
+                        (t) =>
+                          t.status !== "done" &&
+                          t.dueDate &&
+                          t.dueDate < today,
+                      ).length,
+                      goals: goals.map((g) => ({
+                        id: g.id,
+                        title: g.title,
+                        progress: g.progress,
+                      })),
+                    }}
+                  />
+                );
+              })}
             </div>
           </section>
         );

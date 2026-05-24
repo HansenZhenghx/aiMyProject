@@ -3,22 +3,26 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PrototypeBanner } from "@/components/prototype-banner";
-import {
-  DEMO_PROJECT_ID,
-  getProject,
-  mockProjects,
-  totalPendingProposals,
-} from "@/lib/mock-data";
+import { DEMO_PROJECT_ID } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const mainNav = [
+export type SidebarProject = {
+  id: string;
+  name: string;
+  description?: string | null;
+  color: string;
+  groupLabel: string;
+  pendingProposals?: number;
+};
+
+const mainNav = (pendingCount: number) => [
   { href: "/", label: "总览仪表盘" },
   { href: "/projects", label: "全部项目" },
   {
     href: "/inbox",
     label: "提案收件箱",
-    badge: totalPendingProposals,
+    badge: pendingCount > 0 ? pendingCount : undefined,
   },
   { href: "/settings", label: "设置" },
 ];
@@ -35,17 +39,27 @@ function projectNav(projectId: string) {
   ];
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  projects,
+  pendingProposalCount,
+}: {
+  children: React.ReactNode;
+  projects: SidebarProject[];
+  pendingProposalCount: number;
+}) {
   const pathname = usePathname();
   const projectId =
-    pathname.match(/\/projects\/([^/]+)/)?.[1] ?? DEMO_PROJECT_ID;
-  const currentProject = getProject(projectId) ?? mockProjects[0]!;
+    pathname.match(/\/projects\/([^/]+)/)?.[1] ??
+    projects[0]?.id ??
+    DEMO_PROJECT_ID;
+  const currentProject = projects.find((p) => p.id === projectId) ?? projects[0];
   const inProject =
     pathname.startsWith("/projects/") && pathname !== "/projects";
 
   return (
     <div className="flex min-h-screen flex-col">
-      <PrototypeBanner />
+      <PrototypeBanner mode="database" />
       <div className="flex flex-1">
         <aside className="flex w-60 shrink-0 flex-col border-r bg-muted/30 p-4">
           <div className="mb-4">
@@ -56,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <nav className="space-y-1">
-            {mainNav.map((item) => (
+            {mainNav(pendingProposalCount).map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -66,7 +80,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               >
                 {item.label}
-                {item.badge != null && item.badge > 0 && (
+                {item.badge != null && (
                   <Badge variant="secondary">{item.badge}</Badge>
                 )}
               </Link>
@@ -74,10 +88,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <p className="mb-2 mt-6 text-xs font-medium uppercase text-muted-foreground">
-            我的项目 ({mockProjects.length})
+            我的项目 ({projects.length})
           </p>
           <nav className="max-h-48 space-y-0.5 overflow-y-auto">
-            {mockProjects.map((p) => {
+            {projects.map((p) => {
               const active = p.id === projectId && inProject;
               return (
                 <Link
@@ -92,7 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className={cn("h-2 w-2 shrink-0 rounded-full", p.color)}
                   />
                   <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                  {p.pendingProposals > 0 && (
+                  {(p.pendingProposals ?? 0) > 0 && (
                     <Badge variant="outline" className="shrink-0 text-xs">
                       {p.pendingProposals}
                     </Badge>
@@ -102,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {inProject && (
+          {inProject && currentProject && (
             <>
               <p className="mb-2 mt-4 text-xs font-medium uppercase text-muted-foreground">
                 当前项目菜单
@@ -126,25 +140,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex flex-1 flex-col">
-          {inProject && (
+          {inProject && currentProject && (
             <header className="flex items-center justify-between border-b px-6 py-3">
               <div className="flex items-center gap-3">
                 <span
-                  className={cn(
-                    "h-3 w-3 rounded-full",
-                    currentProject.color,
-                  )}
+                  className={cn("h-3 w-3 rounded-full", currentProject.color)}
                 />
                 <div>
                   <div className="flex items-center gap-2">
                     <h1 className="text-lg font-semibold">
                       {currentProject.name}
                     </h1>
-                    <Badge variant="outline">{currentProject.group}</Badge>
+                    <Badge variant="outline">{currentProject.groupLabel}</Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    {currentProject.description}
-                  </p>
+                  {currentProject.description && (
+                    <p className="text-sm text-muted-foreground">
+                      {currentProject.description}
+                    </p>
+                  )}
                 </div>
               </div>
               <Link

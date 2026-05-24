@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
-import { AppShell } from "@/components/layout/app-shell";
+import { AppShellWrapper } from "@/components/layout/app-shell-wrapper";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI 项目管理 — 原型",
-  description: "个人 AI 工作项目管理系统原型",
+  title: "AI 个人项目管理",
+  description: "个人 AI 工作项目管理系统",
 };
 
 export default function RootLayout({
@@ -30,7 +30,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <AppShell>{children}</AppShell>
+        <AppShellWrapper>{children}</AppShellWrapper>
         <Toaster position="top-center" />
       </body>
     </html>

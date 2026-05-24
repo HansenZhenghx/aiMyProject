@@ -1,0 +1,78 @@
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+
+export const workspaces = sqliteTable("workspaces", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+export const projects = sqliteTable("projects", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  groupLabel: text("group_label").notNull().default("工作"),
+  color: text("color").notNull().default("bg-blue-500"),
+  status: text("status").notNull().default("active"),
+  obsidianFolder: text("obsidian_folder"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+export const goals = sqliteTable("goals", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  title: text("title").notNull(),
+  successCriteria: text("success_criteria"),
+  progress: integer("progress").notNull().default(0),
+  status: text("status").notNull().default("active"),
+});
+
+export const milestones = sqliteTable("milestones", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  title: text("title").notNull(),
+  dueDate: text("due_date"),
+  status: text("status").notNull().default("open"),
+});
+
+export const tasks = sqliteTable("tasks", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  parentId: text("parent_id"),
+  blockedById: text("blocked_by_id"),
+  milestoneId: text("milestone_id"),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: text("status").notNull().default("backlog"),
+  priority: text("priority").notNull().default("normal"),
+  assignee: text("assignee"),
+  dueDate: text("due_date"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+export const aiProposals = sqliteTable("ai_proposals", {
+  id: text("id").primaryKey(),
+  batchId: text("batch_id").notNull(),
+  projectId: text("project_id").notNull(),
+  meetingId: text("meeting_id"),
+  itemsJson: text("items_json").notNull(),
+  status: text("status").notNull().default("pending"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  appliedAt: integer("applied_at", { mode: "timestamp" }),
+});
+
+export const activityLogs = sqliteTable("activity_logs", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id"),
+  action: text("action").notNull(),
+  payloadJson: text("payload_json"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+export const appSettings = sqliteTable("app_settings", {
+  key: text("key").primaryKey(),
+  valueEncrypted: text("value_encrypted").notNull(),
+});
