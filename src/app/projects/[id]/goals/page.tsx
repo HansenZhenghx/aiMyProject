@@ -24,6 +24,7 @@ export default function GoalsPage({
 
   const [goals, setGoals] = useState<GoalRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
     title: "",
@@ -32,18 +33,26 @@ export default function GoalsPage({
   });
   const [addForm, setAddForm] = useState({ title: "", successCriteria: "" });
   const [adding, setAdding] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     fetch(`/api/projects/${id}/goals`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error("Failed to load goals");
+        return r.json();
+      })
       .then((data: GoalRow[]) => setGoals(data))
-      .catch(() => toast.error("操作失败"))
+      .catch(() => {
+        setError("加载目标失败，请刷新页面");
+        toast.error("操作失败");
+      })
       .finally(() => setLoading(false));
   }, [id]);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!addForm.title.trim()) return;
+    setSubmitting(true);
     try {
       const res = await fetch(`/api/projects/${id}/goals`, {
         method: "POST",
@@ -61,6 +70,8 @@ export default function GoalsPage({
       toast("已添加目标");
     } catch {
       toast.error("操作失败");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -74,6 +85,8 @@ export default function GoalsPage({
   }
 
   async function handleSave(goalId: string) {
+    if (!editForm.title.trim()) { toast.error("目标名称不能为空"); return; }
+    setSubmitting(true);
     try {
       const res = await fetch(`/api/goals/${goalId}`, {
         method: "PATCH",
@@ -91,6 +104,8 @@ export default function GoalsPage({
       toast("已保存");
     } catch {
       toast.error("操作失败");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -145,7 +160,7 @@ export default function GoalsPage({
             }
           />
           <div className="flex gap-2">
-            <Button type="submit" size="sm">
+            <Button type="submit" size="sm" disabled={submitting}>
               确认添加
             </Button>
             <Button
@@ -159,6 +174,8 @@ export default function GoalsPage({
           </div>
         </form>
       )}
+
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       {loading ? (
         <p className="text-sm text-muted-foreground">加载中…</p>
@@ -212,7 +229,7 @@ export default function GoalsPage({
                     />
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={() => handleSave(g.id)}>
+                    <Button size="sm" onClick={() => handleSave(g.id)} disabled={submitting}>
                       保存
                     </Button>
                     <Button
