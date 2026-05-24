@@ -13,7 +13,7 @@ export const proposalItemSchema = z.discriminatedUnion("type", [
       dueDate: z.string().optional(),
       priority: z
         .enum(["low", "normal", "high", "urgent"])
-        .default("normal"),
+        .catch("normal"),
     }),
   }),
   z.object({
@@ -42,14 +42,14 @@ export const proposalItemSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("knowledge"),
     confidence,
-    title: z.string().min(1),
-    content: z.string().min(1),
+    title: z.string().min(1).catch("知识条目"),
+    content: z.string().min(1).catch("（内容待补充）"),
     tags: z.array(z.string()).default([]),
   }),
   z.object({
     type: z.literal("decision"),
     confidence,
-    summary: z.string().min(1),
+    summary: z.string().min(1).catch("决策记录"),
     rationale: z.string().optional(),
   }),
   z.object({
