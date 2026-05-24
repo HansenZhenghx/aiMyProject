@@ -1,5 +1,7 @@
 import mammoth from "mammoth";
+// xlsx has known CVEs (prototype-pollution, ReDoS) — used server-side on trusted uploads only
 import * as XLSX from "xlsx";
+import { PDFParse } from "pdf-parse";
 
 const SUPPORTED = [".pdf", ".docx", ".xlsx", ".txt", ".md"] as const;
 
@@ -16,9 +18,13 @@ export async function extractText(buffer: Buffer, filename: string): Promise<str
   }
 
   if (ext === ".pdf") {
-    const { default: PDFParser } = await import("pdf-parse");
-    const data = await PDFParser(buffer);
-    return data.text.trim();
+    const parser = new PDFParse({ data: buffer });
+    try {
+      const result = await parser.getText();
+      return result.text.trim();
+    } finally {
+      await parser.destroy();
+    }
   }
 
   if (ext === ".docx") {
