@@ -81,15 +81,15 @@ export const notes = sqliteTable("notes", {
   title: text("title").notNull(),
   syncMode: text("sync_mode").notNull().default("linked"),
   authority: text("authority").notNull().default("obsidian_authoritative"),
-  obsidianRelativePath: text("obsidian_relative_path"),
+  obsidianRelativePath: text("obsidian_relative_path"), // sources/[slug].md - extracted text note
   pmUpdated: text("pm_updated"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-  // new fields
-  sourceType: text("source_type").notNull().default("manual"),
+  // file-upload pipeline fields
+  sourceType: text("source_type").notNull().default("manual").$type<"manual" | "upload">(),
   originalFileName: text("original_file_name"),
   mimeType: text("mime_type"),
-  analysisStatus: text("analysis_status").notNull().default("pending"),
-  obsidianArticlePath: text("obsidian_article_path"),
+  analysisStatus: text("analysis_status").notNull().default("pending").$type<"pending" | "analyzing" | "done">(),
+  obsidianArticlePath: text("obsidian_article_path"), // sources/articles/[filename] - original uploaded file
 });
 
 export const knowledgeEntries = sqliteTable("knowledge_entries", {
@@ -101,9 +101,9 @@ export const knowledgeEntries = sqliteTable("knowledge_entries", {
   entryType: text("entry_type").notNull().default("general"),
   tagsJson: text("tags_json"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-  // new fields
+  // knowledge-pipeline fields
   obsidianRelativePath: text("obsidian_relative_path"),
-  sourceNoteId: text("source_note_id"),
+  sourceNoteId: text("source_note_id").references(() => notes.id),
 });
 
 export const aiProposals = sqliteTable("ai_proposals", {
