@@ -135,6 +135,7 @@ export async function extractMeeting(
     const raw = await runDifyWorkflow(dify.baseUrl, dify.keyMeeting, {
       context,
       content: documentText.slice(0, 12000),
+      document: documentText.slice(0, 12000),
     });
     return meetingExtractionSchema.parse(raw);
   } catch (error) {
