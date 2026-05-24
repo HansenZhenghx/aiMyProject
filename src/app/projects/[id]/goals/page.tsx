@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { progressBarColor, progressTextColor } from "@/lib/utils/progress-color";
 
 interface GoalRow {
   id: string;
@@ -274,13 +276,15 @@ export default function GoalsPage({
                     </p>
                   )}
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full bg-primary"
+                        className={cn("h-full rounded-full transition-all", progressBarColor(g.progress))}
                         style={{ width: `${g.progress}%` }}
                       />
                     </div>
-                    <span className="text-sm font-medium">{g.progress}%</span>
+                    <span className={cn("text-sm font-semibold tabular-nums", progressTextColor(g.progress))}>
+                      {g.progress}%
+                    </span>
                   </div>
                 </CardContent>
               </Card>

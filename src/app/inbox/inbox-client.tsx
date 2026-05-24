@@ -17,6 +17,22 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { InboxBatchView } from "@/lib/data/server";
+import { progressBarColor } from "@/lib/utils/progress-color";
+
+function ConfidenceBar({ value }: { value: number }) {
+  const pct = Math.round(value * 100);
+  return (
+    <div className="flex items-center gap-1.5 min-w-[60px]">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+        <div
+          className={cn("h-full rounded-full", progressBarColor(pct))}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <span className="text-xs tabular-nums">{pct}%</span>
+    </div>
+  );
+}
 
 export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
   const router = useRouter();
@@ -166,9 +182,9 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
                       {item.excerpt && (
                         <p className="text-xs text-muted-foreground mt-0.5">{item.excerpt}</p>
                       )}
-                      <p className="text-xs text-muted-foreground mt-1">
-                        置信度 {(item.confidence * 100).toFixed(0)}%
-                      </p>
+                      <div className="mt-1">
+                        <ConfidenceBar value={item.confidence} />
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -219,7 +235,7 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
                           )}
                         </TableCell>
                         <TableCell>
-                          {(item.confidence * 100).toFixed(0)}%
+                          <ConfidenceBar value={item.confidence} />
                         </TableCell>
                       </TableRow>
                     ))}

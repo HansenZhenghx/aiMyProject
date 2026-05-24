@@ -7,6 +7,7 @@ import { loadAppData } from "@/lib/data/server";
 import type { DbProject } from "@/lib/data/server";
 import { CreateProjectPanel } from "./create-project-panel";
 import { ArchiveProjectButton } from "./archive-project-button";
+import { progressBarColor, progressTextColor } from "@/lib/utils/progress-color";
 
 function ProjectCard({
   project,
@@ -21,10 +22,9 @@ function ProjectCard({
   };
 }) {
   return (
-    <Card>
+    <Card className={cn("overflow-hidden border-l-4", project.color.replace("bg-", "border-l-"))}>
       <CardHeader>
         <div className="flex items-start gap-3">
-          <span className={cn("mt-1 h-3 w-3 rounded-full shrink-0", project.color)} />
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-lg">{project.name}</CardTitle>
@@ -40,16 +40,19 @@ function ProjectCard({
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex flex-wrap gap-3 text-sm">
-          <span>
-            进行中 <strong>{stats.inProgress}</strong>
+        <div className="flex flex-wrap gap-4 text-sm">
+          <span className="flex flex-col items-center">
+            <strong className="text-xl font-bold text-blue-600">{stats.inProgress}</strong>
+            <span className="text-xs text-muted-foreground">进行中</span>
           </span>
-          <span>
-            待办 <strong>{stats.todo}</strong>
+          <span className="flex flex-col items-center">
+            <strong className="text-xl font-bold text-slate-600">{stats.todo}</strong>
+            <span className="text-xs text-muted-foreground">待办</span>
           </span>
           {stats.overdue > 0 && (
-            <span className="text-destructive">
-              逾期 <strong>{stats.overdue}</strong>
+            <span className="flex flex-col items-center">
+              <strong className="text-xl font-bold text-red-500">{stats.overdue}</strong>
+              <span className="text-xs text-red-500">逾期</span>
             </span>
           )}
         </div>
@@ -57,11 +60,13 @@ function ProjectCard({
           <div key={g.id} className="space-y-1">
             <div className="flex justify-between text-xs">
               <span className="truncate">{g.title}</span>
-              <span>{g.progress}%</span>
+              <span className={cn("font-semibold", progressTextColor(g.progress))}>
+                {g.progress}%
+              </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full bg-primary"
+                className={cn("h-full rounded-full transition-all", progressBarColor(g.progress))}
                 style={{ width: `${g.progress}%` }}
               />
             </div>
