@@ -14,8 +14,10 @@ export async function POST(request: NextRequest) {
   await ensureDbReady();
   const body = (await request.json()) as {
     obsidianVaultPath?: string;
-    openaiApiKey?: string;
-    llmBaseUrl?: string;
+    difyBaseUrl?: string;
+    difyKeySuggest?: string;
+    difyKeyChat?: string;
+    difyKeyMeeting?: string;
     feishuWebhook?: string;
   };
 
