@@ -58,7 +58,8 @@ export class KnowledgeService {
         .trim()
         .slice(0, 40)
         .replace(/[^\w一-龥-]+/g, "-")
-        .replace(/-+/g, "-") || "knowledge";
+        .replace(/-+/g, "-")
+        .replace(/^-+|-+$/g, "") || "knowledge";
 
     const bridge = new (await import("@/lib/adapters/obsidian-bridge")).ObsidianBridge(
       input.vaultPath,
@@ -100,9 +101,6 @@ export class KnowledgeService {
   }
 
   async listByProjectWithPaths(projectId: string) {
-    return this.db
-      .select()
-      .from(schema.knowledgeEntries)
-      .where(eq(schema.knowledgeEntries.projectId, projectId));
+    return this.listByProject(projectId);
   }
 }

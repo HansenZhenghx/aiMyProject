@@ -3,7 +3,9 @@ import type { ProposalItem } from "@/lib/ai/schemas/proposal-items";
 import { ActivityLogService } from "./activity-log-service";
 import { GoalService } from "./goal-service";
 import { KnowledgeService } from "./knowledge-service";
+import { ProjectService } from "./project-service";
 import { ProposalService } from "./proposal-service";
+import { SettingsService } from "./settings-service";
 import { TaskService } from "./task-service";
 
 export async function applyProposalItems(
@@ -169,8 +171,8 @@ async function applyOneItem(
 
       // Try to write to Obsidian; fall back to DB-only if vault not configured
       let entry;
-      const project = await new (await import("./project-service")).ProjectService(db).getById(projectId);
-      const vaultPath = await new (await import("./settings-service")).SettingsService(db).getObsidianVaultPath();
+      const project = await new ProjectService(db).getById(projectId);
+      const vaultPath = await new SettingsService(db).getObsidianVaultPath();
 
       if (project?.obsidianFolder && vaultPath?.trim()) {
         entry = await knowledgeService.createWithObsidian({
@@ -196,7 +198,7 @@ async function applyOneItem(
         projectId,
         entityType: "knowledge",
         entityId: entry.id,
-        action: "created",
+        action: `proposal_applied_${item.type}`,
         payload: { title },
       });
       return { entityType: "knowledge", entityId: entry.id };
