@@ -44,20 +44,24 @@ export async function POST(
   }
 
   const bridge = new ObsidianBridge(vaultPath.trim());
-  bridge.assertVaultExists();
+  try {
+    bridge.assertVaultExists();
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Vault 不可访问" },
+      { status: 400 },
+    );
+  }
+
+  const MAX_BYTES = 20 * 1024 * 1024; // 20 MB
+  if (file.size > MAX_BYTES) {
+    return NextResponse.json({ error: "文件超过 20 MB 限制" }, { status: 413 });
+  }
 
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
-  // Save original file to sources/articles/
-  const safeFilename = `${Date.now()}-${file.name.replace(/[^\w.一-龥-]/g, "_")}`;
-  const articleRelativePath = bridge.saveArticleFile(
-    project.obsidianFolder,
-    safeFilename,
-    buffer,
-  );
-
-  // Extract text
+  // Extract text first — if this fails, no file is written to disk
   let extractedText: string;
   try {
     extractedText = await extractText(buffer, file.name);
@@ -74,6 +78,14 @@ export async function POST(
 
   const title = file.name.replace(/\.[^.]+$/, "");
   const mimeType = mimeTypeFromFilename(file.name);
+
+  // Save original file to sources/articles/ only after successful extraction
+  const safeFilename = `${Date.now()}-${file.name.replace(/[^\w.一-龥-]/g, "_")}`;
+  const articleRelativePath = bridge.saveArticleFile(
+    project.obsidianFolder,
+    safeFilename,
+    buffer,
+  );
 
   try {
     const note = await new NoteService(db).createUploadedNote({
