@@ -111,6 +111,7 @@ export default function GoalsPage({
 
   async function handleDelete(goalId: string) {
     if (!confirm("确认删除该目标？")) return;
+    setSubmitting(true);
     try {
       const res = await fetch(`/api/goals/${goalId}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
@@ -118,6 +119,8 @@ export default function GoalsPage({
       toast("已删除");
     } catch {
       toast.error("操作失败");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -258,6 +261,7 @@ export default function GoalsPage({
                       size="sm"
                       variant="ghost"
                       onClick={() => handleDelete(g.id)}
+                      disabled={submitting}
                     >
                       删除
                     </Button>
