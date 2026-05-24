@@ -146,7 +146,7 @@ export async function extractMeeting(
 export async function analyzeNotes(
   db: AppDatabase,
   projectId: string,
-  noteContents: Array<{ noteId: string; title: string; text: string }>,
+  noteContents: Array<{ noteId: string; title: string; text: string }>, // noteId reserved for future per-note result mapping
 ): Promise<{ batchId: string; itemCount: number } | null> {
   const dify = await resolveDifyConfig(db);
   if (!dify?.keyKnowledge) {

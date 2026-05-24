@@ -28,6 +28,15 @@ export async function POST(
 
   const bridge = new ObsidianBridge(vaultPath.trim());
 
+  try {
+    bridge.assertVaultExists();
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Vault 不可访问" },
+      { status: 400 },
+    );
+  }
+
   // Read note bodies from Obsidian
   const noteContents = pending
     .filter((n) => n.obsidianRelativePath)
@@ -51,13 +60,18 @@ export async function POST(
       );
     }
 
-    // Mark all pending notes as done
-    await Promise.all(pending.map((n) => noteService.markAnalyzed(n.id)));
+    // Mark only the notes that were actually analyzed (had a path and non-empty body)
+    const analyzedIds = new Set(noteContents.map((n) => n.noteId));
+    await Promise.all(
+      pending
+        .filter((n) => analyzedIds.has(n.id))
+        .map((n) => noteService.markAnalyzed(n.id)),
+    );
 
     return NextResponse.json({
       batchId: result.batchId,
       itemCount: result.itemCount,
-      notesAnalyzed: pending.length,
+      notesAnalyzed: noteContents.length,
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : "AI 分析失败";
