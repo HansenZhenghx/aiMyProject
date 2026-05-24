@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 type NoteRow = {
   id: string;
@@ -26,7 +27,19 @@ type NoteRow = {
   obsidianRelativePath: string | null;
   pmUpdated: string | null;
   createdAt: string;
+  sourceType: string;
+  originalFileName: string | null;
+  mimeType: string | null;
+  analysisStatus: string;
 };
+
+function sourceTypeLabel(note: NoteRow): string {
+  if (note.sourceType === "upload") {
+    const ext = note.originalFileName?.split(".").pop()?.toUpperCase() ?? "FILE";
+    return ext;
+  }
+  return "手写";
+}
 
 type NoteConflict = {
   noteId: string;
@@ -54,6 +67,8 @@ export function ProjectNotesClient({
   const [conflicts, setConflicts] = useState<NoteConflict[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -107,6 +122,59 @@ export function ProjectNotesClient({
       router.refresh();
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const uploadFile = async (file: File) => {
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`/api/projects/${projectId}/notes/upload`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json()) as { error?: string; title?: string };
+      if (!res.ok) {
+        toast.error(data.error ?? "上传失败");
+        return;
+      }
+      toast.success(`已上传并提取文本：${data.title ?? file.name}`);
+      await loadNotes();
+      router.refresh();
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const analyzeAll = async () => {
+    setAnalyzing(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/notes/analyze`, {
+        method: "POST",
+      });
+      const data = (await res.json()) as {
+        itemCount?: number;
+        notesAnalyzed?: number;
+        batchId?: string;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        toast.error(data.error ?? "AI 分析失败");
+        return;
+      }
+      if (data.message) {
+        toast(data.message);
+      } else {
+        toast.success(
+          `AI 已分析 ${data.notesAnalyzed} 篇笔记，生成 ${data.itemCount} 条提案，请前往收件箱审核`,
+        );
+      }
+      await loadNotes();
+      router.refresh();
+    } finally {
+      setAnalyzing(false);
     }
   };
 
@@ -188,6 +256,33 @@ export function ProjectNotesClient({
             disabled={syncing || !vaultPath || !obsidianFolder}
           >
             {syncing ? "同步中…" : "从 Vault 同步"}
+          </Button>
+          <label
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              (uploading || !vaultPath || !obsidianFolder) && "pointer-events-none opacity-50",
+            )}
+          >
+            <input
+              type="file"
+              className="hidden"
+              accept=".pdf,.docx,.xlsx,.txt,.md"
+              disabled={uploading || !vaultPath || !obsidianFolder}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void uploadFile(file);
+                e.target.value = "";
+              }}
+            />
+            {uploading ? "上传中…" : "上传文件"}
+          </label>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={analyzeAll}
+            disabled={analyzing || !vaultPath || !obsidianFolder}
+          >
+            {analyzing ? "分析中…" : "AI 整理"}
           </Button>
           <Button type="button" onClick={() => setCreateOpen((v) => !v)}>
             {createOpen ? "收起" : "新建 linked 笔记"}
@@ -281,23 +376,37 @@ export function ProjectNotesClient({
           <TableHeader>
             <TableRow>
               <TableHead>标题</TableHead>
+              <TableHead>来源</TableHead>
+              <TableHead>分析状态</TableHead>
               <TableHead>路径</TableHead>
               <TableHead>权威</TableHead>
-              <TableHead>pm_updated</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {notes.map((n) => (
               <TableRow key={n.id}>
                 <TableCell className="font-medium">{n.title}</TableCell>
+                <TableCell>
+                  <Badge variant="outline" className="text-xs">
+                    {sourceTypeLabel(n)}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant={n.analysisStatus === "done" ? "secondary" : "outline"}
+                    className={cn(
+                      "text-xs",
+                      n.analysisStatus === "pending" && "border-amber-400 text-amber-600",
+                    )}
+                  >
+                    {n.analysisStatus === "done" ? "已分析" : "待分析"}
+                  </Badge>
+                </TableCell>
                 <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
                   {n.obsidianRelativePath ?? "—"}
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline">{n.authority}</Badge>
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {n.pmUpdated ?? "—"}
                 </TableCell>
               </TableRow>
             ))}
