@@ -79,7 +79,7 @@ function ProjectCard({
 }
 
 export default async function ProjectsPage() {
-  const today = "2026-05-24";
+  const today = new Date().toISOString().slice(0, 10);
   const { projects, allTasks, allGoals } = await loadAppData();
 
   const groups = ["工作", "个人", "副业"] as const;
