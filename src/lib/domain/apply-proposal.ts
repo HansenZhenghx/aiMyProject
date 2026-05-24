@@ -26,29 +26,35 @@ export async function applyProposalItems(
   const knowledgeService = new KnowledgeService(db);
   const activityLog = new ActivityLogService(db);
 
-  const results: { index: number; entityType: string; entityId?: string }[] =
-    [];
+  const results: { index: number; entityType: string; entityId?: string }[] = [];
+  const errors: { index: number; message: string }[] = [];
 
   for (const index of toApply) {
     const item = items[index]!;
-    const result = await applyOneItem(
-      item,
-      row.projectId,
-      { taskService, goalService, knowledgeService, activityLog },
-    );
-    results.push({ index, ...result });
+    try {
+      const result = await applyOneItem(item, row.projectId, {
+        taskService,
+        goalService,
+        knowledgeService,
+        activityLog,
+      });
+      results.push({ index, ...result });
+    } catch (e) {
+      errors.push({
+        index,
+        message: e instanceof Error ? e.message : String(e),
+      });
+    }
   }
 
-  const mergedApplied = [...new Set([...alreadyApplied, ...toApply])].sort(
-    (a, b) => a - b,
-  );
-  await proposalService.updateAfterApply(
-    proposalId,
-    mergedApplied,
-    items.length,
-  );
+  const successIndexes = results.map((r) => r.index);
+  const mergedApplied = [
+    ...new Set([...alreadyApplied, ...successIndexes]),
+  ].sort((a, b) => a - b);
 
-  return { applied: toApply.length, results };
+  await proposalService.updateAfterApply(proposalId, mergedApplied, items.length);
+
+  return { applied: results.length, results, errors };
 }
 
 async function applyOneItem(
@@ -109,7 +115,7 @@ async function applyOneItem(
         const found = await taskService.findByTitle(projectId, item.taskTitle);
         if (found) task = await taskService.update(found.id, item.patch);
       }
-      if (!task) throw new Error("update_task: 未找到目标任务");
+      if (!task) throw new Error("update_task: 未找到目标任务（taskId 或 taskTitle 均未匹配）");
       await activityLog.log({
         projectId,
         entityType: "task",
@@ -120,15 +126,13 @@ async function applyOneItem(
       return { entityType: "task", entityId: task.id };
     }
     case "goal_adjustment": {
-      let goal =
-        item.goalId != null
-          ? await goalService.update(item.goalId, item.patch)
-          : undefined;
-      if (!goal) {
-        const first = await goalService.findFirstByProject(projectId);
-        if (first) goal = await goalService.update(first.id, item.patch);
+      if (item.goalId == null) {
+        throw new Error(
+          "goal_adjustment: 提案未包含 goalId，无法确定目标。请在 Dify Workflow 中确保输出 goalId 字段。",
+        );
       }
-      if (!goal) throw new Error("goal_adjustment: 未找到目标");
+      const goal = await goalService.update(item.goalId, item.patch);
+      if (!goal) throw new Error(`goal_adjustment: 目标 ${item.goalId} 不存在`);
       await activityLog.log({
         projectId,
         entityType: "goal",
