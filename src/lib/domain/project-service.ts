@@ -24,7 +24,17 @@ export class ProjectService {
   }
 
   async list() {
-    return this.db.select().from(schema.projects);
+    return this.db
+      .select()
+      .from(schema.projects)
+      .where(eq(schema.projects.status, "active"));
+  }
+
+  async listArchived() {
+    return this.db
+      .select()
+      .from(schema.projects)
+      .where(eq(schema.projects.status, "archived"));
   }
 
   async getById(id: string) {
@@ -33,6 +43,20 @@ export class ProjectService {
       .from(schema.projects)
       .where(eq(schema.projects.id, id));
     return row;
+  }
+
+  async archive(id: string) {
+    await this.db
+      .update(schema.projects)
+      .set({ status: "archived" })
+      .where(eq(schema.projects.id, id));
+  }
+
+  async restore(id: string) {
+    await this.db
+      .update(schema.projects)
+      .set({ status: "active" })
+      .where(eq(schema.projects.id, id));
   }
 
   async create(input: {
