@@ -8,7 +8,8 @@ export async function buildProjectContext(db: AppDatabase, projectId: string) {
   const project = await new ProjectService(db).getById(projectId);
   if (!project) throw new Error("Project not found");
 
-  const tasks = await new TaskService(db).listByProject(projectId);
+  const allTasks = await new TaskService(db).listByProject(projectId);
+  const tasksSlice = allTasks.slice(0, 20);
   const goals = await new GoalService(db).listByProject(projectId);
   const pending = await new ProposalService(db).listPending();
   const pendingForProject = pending.filter((p) => p.projectId === projectId);
@@ -25,7 +26,7 @@ export async function buildProjectContext(db: AppDatabase, projectId: string) {
       progress: g.progress,
       successCriteria: g.successCriteria,
     })),
-    tasks: tasks.slice(0, 20).map((t) => ({
+    tasks: tasksSlice.map((t) => ({
       id: t.id,
       title: t.title,
       status: t.status,
@@ -33,6 +34,9 @@ export async function buildProjectContext(db: AppDatabase, projectId: string) {
       dueDate: t.dueDate,
       assignee: t.assignee,
     })),
+    ...(allTasks.length > 20
+      ? { tasksNote: `（仅显示前20条，共${allTasks.length}条任务）` }
+      : {}),
     pendingProposalBatches: pendingForProject.length,
   };
 

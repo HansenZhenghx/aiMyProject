@@ -11,14 +11,14 @@ import {
 export async function GET() {
   await ensureDbReady();
   const db = getDb();
-  const proposals = await new ProposalService(db).listPending();
+  const proposalService = new ProposalService(db);
+  const proposals = await proposalService.listPending();
   const projects = await new ProjectService(db).list();
   const projectMap = new Map(projects.map((p) => [p.id, p]));
 
   const enriched = proposals.map((row) => {
-    const service = new ProposalService(db);
-    const items = service.parseItems(row);
-    const applied = service.getAppliedIndexes(row);
+    const items = proposalService.parseItems(row);
+    const applied = proposalService.getAppliedIndexes(row);
     const project = projectMap.get(row.projectId);
     return {
       ...row,
