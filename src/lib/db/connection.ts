@@ -11,10 +11,16 @@ function resolveDbPath(): string {
 
 export function createDbConnection(dbPath?: string) {
   const resolved = dbPath ?? resolveDbPath();
-  const absolute = path.isAbsolute(resolved)
-    ? resolved
-    : path.join(process.cwd(), resolved);
-  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  // ":memory:" is a SQLite special path — do not resolve to a filesystem path
+  const absolute =
+    resolved === ":memory:"
+      ? ":memory:"
+      : path.isAbsolute(resolved)
+        ? resolved
+        : path.join(process.cwd(), resolved);
+  if (absolute !== ":memory:") {
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  }
   const sqlite = new Database(absolute);
   sqlite.pragma("journal_mode = WAL");
   return drizzle(sqlite, { schema });
