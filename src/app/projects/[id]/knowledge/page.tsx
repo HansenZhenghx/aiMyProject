@@ -49,7 +49,7 @@ export default async function KnowledgePage({
         return {
           id: String(f.frontmatter.pm_knowledge_id ?? f.relativePath),
           title: f.title,
-          content: f.body.slice(0, 300),
+          content: f.body.replace(/^#[^\n]*\n+/, "").slice(0, 300),
           entryType: String(f.frontmatter.pm_type ?? "general"),
           tags,
           sourceNoteId: dbEntry?.sourceNoteId ?? null,
@@ -61,7 +61,7 @@ export default async function KnowledgePage({
         title: e.title,
         content: e.content.slice(0, 300),
         entryType: e.entryType,
-        tags: e.tagsJson ? (JSON.parse(e.tagsJson) as string[]) : [],
+        tags: (() => { try { return e.tagsJson ? (JSON.parse(e.tagsJson) as string[]) : []; } catch { return []; } })(),
         sourceNoteId: e.sourceNoteId ?? null,
         relativePath: e.obsidianRelativePath ?? null,
       }));
@@ -73,7 +73,7 @@ export default async function KnowledgePage({
         <p className="text-sm text-muted-foreground">
           来自 Obsidian{" "}
           <code className="rounded bg-muted px-1 text-xs">
-            {project.obsidianFolder}/knowledge/
+            {project.obsidianFolder ?? "(未配置)"}/knowledge/
           </code>{" "}
           · 经 AI 分析 + 收件箱审核写入
         </p>
