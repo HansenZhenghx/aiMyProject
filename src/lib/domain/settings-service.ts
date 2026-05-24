@@ -43,7 +43,7 @@ export class SettingsService {
       });
   }
 
-  private async deleteKey(key: string) {
+  private async deleteKey(key: typeof KEYS[keyof typeof KEYS]) {
     await this.db
       .delete(schema.appSettings)
       .where(eq(schema.appSettings.key, key));
