@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { loadAppData } from "@/lib/data/server";
 import type { DbProject } from "@/lib/data/server";
 import { CreateProjectPanel } from "./create-project-panel";
+import { ArchiveProjectButton } from "./archive-project-button";
 
 function ProjectCard({
   project,
@@ -23,8 +24,8 @@ function ProjectCard({
     <Card>
       <CardHeader>
         <div className="flex items-start gap-3">
-          <span className={cn("mt-1 h-3 w-3 rounded-full", project.color)} />
-          <div className="flex-1">
+          <span className={cn("mt-1 h-3 w-3 rounded-full shrink-0", project.color)} />
+          <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-lg">{project.name}</CardTitle>
               <Badge variant="outline">{project.groupLabel}</Badge>
@@ -35,6 +36,7 @@ function ProjectCard({
               </p>
             )}
           </div>
+          <ArchiveProjectButton projectId={project.id} projectName={project.name} />
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
