@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { loadAppData } from "@/lib/data/server";
 import type { DbProject } from "@/lib/data/server";
+import { CreateProjectPanel } from "./create-project-panel";
 
 function ProjectCard({
   project,
@@ -83,9 +84,14 @@ export default async function ProjectsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">全部项目</h2>
-        <p className="text-muted-foreground">数据持久化在本地 SQLite</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">全部项目</h2>
+          <p className="text-muted-foreground">
+            数据持久化在本地 SQLite · 支持手动或 AI 辅助新建
+          </p>
+        </div>
+        <CreateProjectPanel />
       </div>
 
       {groups.map((group) => {

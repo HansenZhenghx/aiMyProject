@@ -75,6 +75,17 @@ export const documentAssets = sqliteTable("document_assets", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
 
+export const notes = sqliteTable("notes", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  title: text("title").notNull(),
+  syncMode: text("sync_mode").notNull().default("linked"),
+  authority: text("authority").notNull().default("obsidian_authoritative"),
+  obsidianRelativePath: text("obsidian_relative_path"),
+  pmUpdated: text("pm_updated"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
 export const knowledgeEntries = sqliteTable("knowledge_entries", {
   id: text("id").primaryKey(),
   projectId: text("project_id").notNull(),
@@ -106,6 +117,17 @@ export const activityLogs = sqliteTable("activity_logs", {
   entityId: text("entity_id"),
   action: text("action").notNull(),
   payloadJson: text("payload_json"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+export const shareLogs = sqliteTable("share_logs", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  channel: text("channel").notNull(),
+  templateId: text("template_id").notNull(),
+  payloadSnapshot: text("payload_snapshot").notNull(),
+  deliveryStatus: text("delivery_status").notNull(),
+  errorMessage: text("error_message"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
 

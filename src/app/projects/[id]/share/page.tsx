@@ -1,3 +1,4 @@
+import { requireProject } from "@/lib/data/server";
 import { ShareClient } from "./share-client";
 
 export default async function SharePage({
@@ -6,5 +7,6 @@ export default async function SharePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <ShareClient projectId={id} />;
+  const project = await requireProject(id);
+  return <ShareClient projectId={id} projectName={project.name} />;
 }

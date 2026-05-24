@@ -1,10 +1,27 @@
 import { eq } from "drizzle-orm";
 import type { AppDatabase } from "@/lib/db/connection";
 import * as schema from "@/lib/db/schema";
+import { DEFAULT_WORKSPACE_ID } from "@/lib/constants/workspace";
 import { newId } from "@/lib/utils/id";
 
 export class ProjectService {
   constructor(private db: AppDatabase) {}
+
+  async resolveWorkspaceId(): Promise<string> {
+    const [existing] = await this.db
+      .select()
+      .from(schema.workspaces)
+      .limit(1);
+    if (existing) return existing.id;
+
+    const now = new Date();
+    await this.db.insert(schema.workspaces).values({
+      id: DEFAULT_WORKSPACE_ID,
+      name: "默认工作区",
+      createdAt: now,
+    });
+    return DEFAULT_WORKSPACE_ID;
+  }
 
   async list() {
     return this.db.select().from(schema.projects);
@@ -19,18 +36,20 @@ export class ProjectService {
   }
 
   async create(input: {
-    workspaceId: string;
+    workspaceId?: string;
     name: string;
     description?: string;
     groupLabel?: string;
     color?: string;
     obsidianFolder?: string;
   }) {
+    const workspaceId =
+      input.workspaceId ?? (await this.resolveWorkspaceId());
     const id = newId();
     const now = new Date();
     await this.db.insert(schema.projects).values({
       id,
-      workspaceId: input.workspaceId,
+      workspaceId,
       name: input.name,
       description: input.description ?? null,
       groupLabel: input.groupLabel ?? "工作",

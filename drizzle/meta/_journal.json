@@ -22,6 +22,20 @@
       "when": 1779597000000,
       "tag": "0002_meetings_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1779598000000,
+      "tag": "0003_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1779599000000,
+      "tag": "0004_share_logs",
+      "breakpoints": true
     }
   ]
 }

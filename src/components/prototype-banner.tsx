@@ -5,7 +5,7 @@ export function PrototypeBanner({
 }) {
   const text =
     mode === "database"
-      ? "M2 — 会议 PDF 上传与 AI 拆解已接入；Obsidian / 飞书分享等为后续阶段"
+      ? "MVP 闭环 — 看板/会议/Obsidian/飞书推送与微信复制分享已接入；OCR/RAG/定时周报为 M5"
       : "原型模式 — 全部为 Mock 数据，无后端与 AI 调用";
 
   return (
