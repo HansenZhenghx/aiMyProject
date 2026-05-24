@@ -35,9 +35,9 @@ export function KanbanBoard({ tasks }: { tasks: KanbanTask[] }) {
     tasks.filter((t) => t.status === status);
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+    <div className="flex gap-4 overflow-x-auto pb-4 md:grid md:grid-cols-4">
       {KANBAN_COLUMNS.map((status) => (
-        <div key={status} className="flex flex-col gap-2">
+        <div key={status} className="flex flex-col gap-2 min-w-[280px] md:min-w-0">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-medium">{STATUS_LABELS[status]}</h3>
             <Badge variant="outline">{byStatus(status).length}</Badge>

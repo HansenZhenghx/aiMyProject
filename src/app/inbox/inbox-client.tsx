@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import type { InboxBatchView } from "@/lib/data/server";
 
 export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
@@ -96,56 +97,94 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
                   应用选中 ({picked})
                 </Button>
               </div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10"></TableHead>
-                    <TableHead>类型</TableHead>
-                    <TableHead>内容</TableHead>
-                    <TableHead>置信度</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {batch.items.map((item) => (
-                    <TableRow
-                      key={`${batch.id}-${item.index}`}
-                      className={item.applied ? "opacity-50" : undefined}
-                    >
-                      <TableCell>
-                        <Checkbox
-                          disabled={item.applied}
-                          checked={
-                            item.applied ||
-                            (selected[batch.id]?.includes(item.index) ?? false)
-                          }
-                          onCheckedChange={() =>
-                            toggle(batch.id, item.index)
-                          }
-                        />
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">
-                        {item.type}
-                        {item.applied && (
-                          <Badge variant="secondary" className="ml-1">
-                            已应用
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <p className="font-medium">{item.title}</p>
-                        {item.excerpt && (
-                          <p className="text-xs text-muted-foreground">
-                            {item.excerpt}
-                          </p>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {(item.confidence * 100).toFixed(0)}%
-                      </TableCell>
+              {/* Mobile card view */}
+              <div className="space-y-2 sm:hidden">
+                {batch.items.map((item) => (
+                  <div
+                    key={`mob-${batch.id}-${item.index}`}
+                    className={cn(
+                      "flex items-start gap-3 rounded-md border p-3",
+                      item.applied && "opacity-50",
+                    )}
+                  >
+                    <Checkbox
+                      disabled={item.applied}
+                      checked={
+                        item.applied ||
+                        (selected[batch.id]?.includes(item.index) ?? false)
+                      }
+                      onCheckedChange={() => toggle(batch.id, item.index)}
+                      className="mt-0.5"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs text-muted-foreground">{item.type}</span>
+                        {item.applied && <Badge variant="secondary">已应用</Badge>}
+                      </div>
+                      <p className="font-medium text-sm mt-0.5">{item.title}</p>
+                      {item.excerpt && (
+                        <p className="text-xs text-muted-foreground mt-0.5">{item.excerpt}</p>
+                      )}
+                      <p className="text-xs text-muted-foreground mt-1">
+                        置信度 {(item.confidence * 100).toFixed(0)}%
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {/* Desktop table view */}
+              <div className="hidden sm:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10"></TableHead>
+                      <TableHead>类型</TableHead>
+                      <TableHead>内容</TableHead>
+                      <TableHead>置信度</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {batch.items.map((item) => (
+                      <TableRow
+                        key={`${batch.id}-${item.index}`}
+                        className={item.applied ? "opacity-50" : undefined}
+                      >
+                        <TableCell>
+                          <Checkbox
+                            disabled={item.applied}
+                            checked={
+                              item.applied ||
+                              (selected[batch.id]?.includes(item.index) ?? false)
+                            }
+                            onCheckedChange={() =>
+                              toggle(batch.id, item.index)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {item.type}
+                          {item.applied && (
+                            <Badge variant="secondary" className="ml-1">
+                              已应用
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <p className="font-medium">{item.title}</p>
+                          {item.excerpt && (
+                            <p className="text-xs text-muted-foreground">
+                              {item.excerpt}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {(item.confidence * 100).toFixed(0)}%
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
           );
         })

@@ -43,43 +43,63 @@ export default async function MeetingsPage({
           暂无会议，点击「新建会议」开始。
         </p>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>标题</TableHead>
-              <TableHead>日期</TableHead>
-              <TableHead>PDF</TableHead>
-              <TableHead>抽取</TableHead>
-              <TableHead></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {meetings.map((m) => (
-              <TableRow key={m.id}>
-                <TableCell className="font-medium">{m.title}</TableCell>
-                <TableCell>{m.heldAt ?? "—"}</TableCell>
-                <TableCell>
-                  {m.pdfAssetId ? (
-                    <Badge>已上传</Badge>
-                  ) : (
-                    <Badge variant="outline">未上传</Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Badge variant="secondary">{m.extractionStatus}</Badge>
-                </TableCell>
-                <TableCell>
-                  <Link
-                    href={`/projects/${projectId}/meetings/${m.id}`}
-                    className={cn(buttonVariants({ variant: "link", size: "sm" }))}
-                  >
-                    详情
-                  </Link>
-                </TableCell>
+        <>
+        {/* Mobile card view */}
+        <div className="space-y-3 sm:hidden">
+          {meetings.map((m) => (
+            <div key={m.id} className="rounded-md border p-4 space-y-1">
+              <p className="font-medium">{m.title}</p>
+              <p className="text-sm text-muted-foreground">{m.heldAt ?? "日期未设置"}</p>
+              <Link
+                href={`/projects/${projectId}/meetings/${m.id}`}
+                className="text-sm text-primary hover:underline"
+              >
+                查看详情 →
+              </Link>
+            </div>
+          ))}
+        </div>
+        {/* Desktop table */}
+        <div className="hidden sm:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>标题</TableHead>
+                <TableHead>日期</TableHead>
+                <TableHead>PDF</TableHead>
+                <TableHead>抽取</TableHead>
+                <TableHead></TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {meetings.map((m) => (
+                <TableRow key={m.id}>
+                  <TableCell className="font-medium">{m.title}</TableCell>
+                  <TableCell>{m.heldAt ?? "—"}</TableCell>
+                  <TableCell>
+                    {m.pdfAssetId ? (
+                      <Badge>已上传</Badge>
+                    ) : (
+                      <Badge variant="outline">未上传</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{m.extractionStatus}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Link
+                      href={`/projects/${projectId}/meetings/${m.id}`}
+                      className={cn(buttonVariants({ variant: "link", size: "sm" }))}
+                    >
+                      详情
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+        </>
       )}
     </div>
   );
