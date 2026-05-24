@@ -8,6 +8,13 @@
       "when": 1779595548984,
       "tag": "0000_confused_phantom_reporter",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1779596000000,
+      "tag": "0001_m1_knowledge_proposals",
+      "breakpoints": true
     }
   ]
 }

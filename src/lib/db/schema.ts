@@ -51,12 +51,25 @@ export const tasks = sqliteTable("tasks", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
 
+export const knowledgeEntries = sqliteTable("knowledge_entries", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  meetingId: text("meeting_id"),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  entryType: text("entry_type").notNull().default("general"),
+  tagsJson: text("tags_json"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
 export const aiProposals = sqliteTable("ai_proposals", {
   id: text("id").primaryKey(),
   batchId: text("batch_id").notNull(),
   projectId: text("project_id").notNull(),
   meetingId: text("meeting_id"),
+  sourceLabel: text("source_label"),
   itemsJson: text("items_json").notNull(),
+  appliedIndexesJson: text("applied_indexes_json"),
   status: text("status").notNull().default("pending"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   appliedAt: integer("applied_at", { mode: "timestamp" }),

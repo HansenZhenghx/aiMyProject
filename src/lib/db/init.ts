@@ -1,7 +1,7 @@
 import "server-only";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { createDbConnection } from "./connection";
-import { seedDatabase } from "./seed";
+import { seedDatabase, seedProposalsIfEmpty } from "./seed";
 
 let initialized = false;
 
@@ -10,5 +10,6 @@ export async function ensureDbReady() {
   const db = createDbConnection();
   migrate(db, { migrationsFolder: "./drizzle" });
   await seedDatabase(db);
+  await seedProposalsIfEmpty(db);
   initialized = true;
 }

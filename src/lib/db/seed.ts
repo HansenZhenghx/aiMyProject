@@ -136,5 +136,75 @@ export async function seedDatabase(db: AppDatabase) {
     });
   }
 
+  await seedProposalsIfEmpty(db);
   return { seeded: true };
+}
+
+export async function seedProposalsIfEmpty(db: AppDatabase) {
+  const [{ value: proposalCount }] = await db
+    .select({ value: count() })
+    .from(schema.aiProposals);
+
+  if (proposalCount > 0) return;
+
+  const now = new Date();
+  const itemsA = [
+    {
+      type: "new_task" as const,
+      confidence: 0.91,
+      draft: {
+        title: "跟进合同签署",
+        assignee: "张三",
+        dueDate: "2026-05-28",
+        priority: "high" as const,
+      },
+    },
+    {
+      type: "goal_adjustment" as const,
+      confidence: 0.78,
+      patch: { progress: 55 },
+    },
+    {
+      type: "knowledge" as const,
+      confidence: 0.85,
+      title: "接口鉴权采用 OAuth2",
+      content: "统一走公司 IdP，不再使用 API Key。",
+      tags: ["auth"],
+    },
+  ];
+
+  const idA = newId();
+  await db.insert(schema.aiProposals).values({
+    id: idA,
+    batchId: idA,
+    projectId: "proj-demo-a",
+    sourceLabel: "5/22 需求对齐会（示例）",
+    itemsJson: JSON.stringify(itemsA),
+    appliedIndexesJson: JSON.stringify([]),
+    status: "pending",
+    createdAt: now,
+  });
+
+  const itemsB = [
+    {
+      type: "new_task" as const,
+      confidence: 0.88,
+      draft: {
+        title: "补充权限集成测试用例",
+        priority: "normal" as const,
+      },
+    },
+  ];
+
+  const idB = newId();
+  await db.insert(schema.aiProposals).values({
+    id: idB,
+    batchId: idB,
+    projectId: "proj-demo-b",
+    sourceLabel: "5/20 架构评审（示例）",
+    itemsJson: JSON.stringify(itemsB),
+    appliedIndexesJson: JSON.stringify([]),
+    status: "pending",
+    createdAt: now,
+  });
 }

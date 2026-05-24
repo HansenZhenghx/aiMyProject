@@ -65,4 +65,31 @@ export class TaskService {
       (t) => t.status !== "done" && t.dueDate && t.dueDate <= dueBefore,
     );
   }
+
+  async update(
+    id: string,
+    patch: {
+      title?: string;
+      status?: string;
+      priority?: string;
+      dueDate?: string | null;
+      assignee?: string | null;
+      description?: string | null;
+    },
+  ) {
+    await this.db.update(schema.tasks).set(patch).where(eq(schema.tasks.id, id));
+    const [row] = await this.db
+      .select()
+      .from(schema.tasks)
+      .where(eq(schema.tasks.id, id));
+    return row;
+  }
+
+  async findByTitle(projectId: string, title: string) {
+    const rows = await this.db
+      .select()
+      .from(schema.tasks)
+      .where(eq(schema.tasks.projectId, projectId));
+    return rows.find((t) => t.title === title);
+  }
 }
