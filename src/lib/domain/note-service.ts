@@ -51,7 +51,7 @@ export class NoteService {
       .replace(/[^\w\u4e00-\u9fa5-]+/g, "-")
       .replace(/-+/g, "-");
     const base = projectFolder.replace(/\/$/, "");
-    return `${base}/${slug || "note"}-${noteId.slice(0, 8)}.md`;
+    return `${base}/sources/${slug || "note"}-${noteId.slice(0, 8)}.md`;
   }
 
   async createLinkedNote(input: {
@@ -99,6 +99,8 @@ export class NoteService {
       obsidianRelativePath: relativePath,
       pmUpdated: now,
       createdAt: new Date(),
+      sourceType: "manual",
+      analysisStatus: "pending",
     });
 
     return this.getById(id);
@@ -170,6 +172,74 @@ export class NoteService {
     }
 
     return { imported, updated, scanned: files.length };
+  }
+
+  async createUploadedNote(input: {
+    projectId: string;
+    title: string;
+    extractedText: string;
+    originalFileName: string;
+    mimeType: string;
+    articleRelativePath: string;
+  }) {
+    const project = await new ProjectService(this.db).getById(input.projectId);
+    if (!project) throw new Error("Project not found");
+    if (!project.obsidianFolder) throw new Error("项目未配置 obsidianFolder");
+
+    const bridge = await this.getBridge();
+    if (!bridge) throw new Error("请先在设置中配置 Obsidian Vault 路径");
+
+    const id = newId();
+    const now = new Date().toISOString();
+    const relativePath = this.buildRelativePath(
+      project.obsidianFolder,
+      id,
+      input.title,
+    );
+
+    bridge.writeNote({
+      projectFolder: project.obsidianFolder,
+      relativePath,
+      frontmatter: {
+        pm_id: input.projectId,
+        pm_note_id: id,
+        pm_type: "general",
+        pm_updated: now,
+        pm_source_file: input.articleRelativePath,
+        pm_analysis_status: "pending",
+      } as Parameters<typeof bridge.writeNote>[0]["frontmatter"] & { pm_source_file: string; pm_analysis_status: string },
+      body: `# ${input.title}\n\n${input.extractedText}`,
+    });
+
+    await this.db.insert(schema.notes).values({
+      id,
+      projectId: input.projectId,
+      title: input.title,
+      syncMode: "linked",
+      authority: "obsidian_authoritative",
+      obsidianRelativePath: relativePath,
+      pmUpdated: now,
+      createdAt: new Date(),
+      sourceType: "upload",
+      originalFileName: input.originalFileName,
+      mimeType: input.mimeType,
+      analysisStatus: "pending",
+      obsidianArticlePath: input.articleRelativePath,
+    });
+
+    return this.getById(id);
+  }
+
+  async markAnalyzed(noteId: string) {
+    await this.db
+      .update(schema.notes)
+      .set({ analysisStatus: "done" })
+      .where(eq(schema.notes.id, noteId));
+  }
+
+  async listPendingAnalysis(projectId: string) {
+    const all = await this.listByProject(projectId);
+    return all.filter((n) => n.analysisStatus === "pending");
   }
 
   async detectConflicts(projectId: string): Promise<NoteConflict[]> {
