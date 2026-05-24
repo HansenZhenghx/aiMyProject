@@ -51,6 +51,30 @@ export const tasks = sqliteTable("tasks", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
 
+export const meetings = sqliteTable("meetings", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  title: text("title").notNull(),
+  heldAt: text("held_at"),
+  rawNotesMarkdown: text("raw_notes_markdown"),
+  pdfAssetId: text("pdf_asset_id"),
+  extractionStatus: text("extraction_status").notNull().default("none"),
+  linkedProposalBatchId: text("linked_proposal_batch_id"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+export const documentAssets = sqliteTable("document_assets", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull(),
+  meetingId: text("meeting_id"),
+  filename: text("filename").notNull(),
+  mimeType: text("mime_type").notNull(),
+  storagePath: text("storage_path").notNull(),
+  parseStatus: text("parse_status").notNull().default("pending"),
+  extractedTextPath: text("extracted_text_path"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
 export const knowledgeEntries = sqliteTable("knowledge_entries", {
   id: text("id").primaryKey(),
   projectId: text("project_id").notNull(),

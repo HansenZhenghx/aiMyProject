@@ -1,5 +1,10 @@
 import { KanbanBoard } from "@/components/kanban-board";
-import { loadProjectTasks, requireProject } from "@/lib/data/server";
+import { ProjectTimeline } from "@/components/project-timeline";
+import {
+  loadProjectActivity,
+  loadProjectTasks,
+  requireProject,
+} from "@/lib/data/server";
 
 export default async function BoardPage({
   params,
@@ -9,6 +14,7 @@ export default async function BoardPage({
   const { id } = await params;
   await requireProject(id);
   const tasks = await loadProjectTasks(id);
+  const activity = await loadProjectActivity(id);
 
   return (
     <div className="space-y-4">
@@ -19,6 +25,7 @@ export default async function BoardPage({
         </p>
       </div>
       <KanbanBoard tasks={tasks} />
+      <ProjectTimeline logs={activity} />
     </div>
   );
 }

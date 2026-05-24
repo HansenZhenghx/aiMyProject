@@ -5,7 +5,7 @@ export function PrototypeBanner({
 }) {
   const text =
     mode === "database"
-      ? "M1 — 项目/任务/目标/提案/AI 对话已接 SQLite；会议 PDF 等仍为 Mock（M2）"
+      ? "M2 — 会议 PDF 上传与 AI 拆解已接入；Obsidian / 飞书分享等为后续阶段"
       : "原型模式 — 全部为 Mock 数据，无后端与 AI 调用";
 
   return (

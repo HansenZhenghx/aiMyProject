@@ -140,6 +140,26 @@ export async function seedDatabase(db: AppDatabase) {
   return { seeded: true };
 }
 
+export async function seedMeetingsIfEmpty(db: AppDatabase) {
+  const [{ value: meetingCount }] = await db
+    .select({ value: count() })
+    .from(schema.meetings);
+
+  if (meetingCount > 0) return;
+
+  const now = new Date();
+  await db.insert(schema.meetings).values({
+    id: "meet-seed-a",
+    projectId: "proj-demo-a",
+    title: "5/22 需求对齐会（示例）",
+    heldAt: "2026-05-22",
+    rawNotesMarkdown:
+      "- 跟进合同签署\n- Q2 目标延期讨论\n- 接口鉴权统一 OAuth2",
+    extractionStatus: "none",
+    createdAt: now,
+  });
+}
+
 export async function seedProposalsIfEmpty(db: AppDatabase) {
   const [{ value: proposalCount }] = await db
     .select({ value: count() })

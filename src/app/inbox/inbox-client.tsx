@@ -131,7 +131,14 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell className="font-medium">{item.title}</TableCell>
+                      <TableCell>
+                        <p className="font-medium">{item.title}</p>
+                        {item.excerpt && (
+                          <p className="text-xs text-muted-foreground">
+                            {item.excerpt}
+                          </p>
+                        )}
+                      </TableCell>
                       <TableCell>
                         {(item.confidence * 100).toFixed(0)}%
                       </TableCell>

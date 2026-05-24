@@ -3,12 +3,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { loadAppData } from "@/lib/data/server";
+import { loadAppData, loadRecentMeetings } from "@/lib/data/server";
 import { PRIORITY_COLORS } from "@/lib/mock-data";
 
 export default async function DashboardPage() {
   const today = "2026-05-24";
-  const { projects, allTasks, allGoals } = await loadAppData();
+  const { projects, allTasks, allGoals, pendingProposalCount } =
+    await loadAppData();
+  const recentMeetings = await loadRecentMeetings(3);
 
   const focusTasks = allTasks
     .filter((t) => t.status !== "done" && t.dueDate && t.dueDate <= today)
@@ -112,6 +114,51 @@ export default async function DashboardPage() {
           )}
         </CardContent>
       </Card>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">待办汇总</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p>
+              待审核提案：<strong>{pendingProposalCount}</strong>
+            </p>
+            <Link
+              href="/inbox"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+              )}
+            >
+              打开收件箱
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">近期会议 (C)</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {recentMeetings.length === 0 ? (
+              <p className="text-sm text-muted-foreground">暂无会议记录</p>
+            ) : (
+              recentMeetings.map((m) => (
+                <Link
+                  key={m.id}
+                  href={`/projects/${m.projectId}/meetings/${m.id}`}
+                  className="block rounded-md border p-2 text-sm hover:bg-muted/50"
+                >
+                  <p className="font-medium">{m.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {m.projectName} · {m.heldAt ?? "—"} · {m.extractionStatus}
+                  </p>
+                </Link>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

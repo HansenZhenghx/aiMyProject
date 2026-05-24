@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
@@ -11,7 +11,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getMeetingsByProject, getProject } from "@/lib/mock-data";
+import { ensureDbReady } from "@/lib/db/init";
+import { getDb } from "@/lib/db/client";
+import { MeetingService } from "@/lib/domain/meeting-service";
+import { requireProject } from "@/lib/data/server";
+import { CreateMeetingForm } from "./create-meeting-form";
 
 export default async function MeetingsPage({
   params,
@@ -19,20 +23,25 @@ export default async function MeetingsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: projectId } = await params;
-  if (!getProject(projectId)) notFound();
-  const meetings = getMeetingsByProject(projectId);
+  await requireProject(projectId);
+  await ensureDbReady();
+  const meetings = await new MeetingService(getDb()).listByProject(projectId);
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-xl font-semibold">会议</h2>
-          <p className="text-sm text-muted-foreground">当前项目的会议记录</p>
+          <p className="text-sm text-muted-foreground">
+            上传 PDF 纪要并由 AI 拆解为提案
+          </p>
         </div>
-        <Button disabled>新建会议（原型）</Button>
+        <CreateMeetingForm projectId={projectId} />
       </div>
       {meetings.length === 0 ? (
-        <p className="text-sm text-muted-foreground">暂无会议</p>
+        <p className="text-sm text-muted-foreground">
+          暂无会议，点击「新建会议」开始。
+        </p>
       ) : (
         <Table>
           <TableHeader>
@@ -40,6 +49,7 @@ export default async function MeetingsPage({
               <TableHead>标题</TableHead>
               <TableHead>日期</TableHead>
               <TableHead>PDF</TableHead>
+              <TableHead>抽取</TableHead>
               <TableHead></TableHead>
             </TableRow>
           </TableHeader>
@@ -47,13 +57,16 @@ export default async function MeetingsPage({
             {meetings.map((m) => (
               <TableRow key={m.id}>
                 <TableCell className="font-medium">{m.title}</TableCell>
-                <TableCell>{m.heldAt}</TableCell>
+                <TableCell>{m.heldAt ?? "—"}</TableCell>
                 <TableCell>
-                  {m.hasPdf ? (
+                  {m.pdfAssetId ? (
                     <Badge>已上传</Badge>
                   ) : (
                     <Badge variant="outline">未上传</Badge>
                   )}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="secondary">{m.extractionStatus}</Badge>
                 </TableCell>
                 <TableCell>
                   <Link

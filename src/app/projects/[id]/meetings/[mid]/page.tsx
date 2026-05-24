@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
-import { mockMeetings } from "@/lib/mock-data";
+import { ensureDbReady } from "@/lib/db/init";
+import { getDb } from "@/lib/db/client";
+import { MeetingService } from "@/lib/domain/meeting-service";
 import { MeetingDetailClient } from "./meeting-detail-client";
 
 export default async function MeetingDetailPage({
@@ -7,9 +9,21 @@ export default async function MeetingDetailPage({
 }: {
   params: Promise<{ id: string; mid: string }>;
 }) {
-  const { mid } = await params;
-  const meeting = mockMeetings.find((m) => m.id === mid);
-  if (!meeting) notFound();
+  const { id: projectId, mid } = await params;
+  await ensureDbReady();
+  const meeting = await new MeetingService(getDb()).getById(mid);
 
-  return <MeetingDetailClient meetingTitle={meeting.title} />;
+  if (!meeting || meeting.projectId !== projectId) notFound();
+
+  return (
+    <MeetingDetailClient
+      meetingId={meeting.id}
+      projectId={meeting.projectId}
+      meetingTitle={meeting.title}
+      heldAt={meeting.heldAt}
+      extractionStatus={meeting.extractionStatus}
+      hasPdf={Boolean(meeting.pdfAssetId)}
+      linkedProposalId={meeting.linkedProposalBatchId}
+    />
+  );
 }

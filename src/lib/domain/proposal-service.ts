@@ -2,20 +2,45 @@ import { eq, inArray } from "drizzle-orm";
 import type { AppDatabase } from "@/lib/db/connection";
 import * as schema from "@/lib/db/schema";
 import {
-  proposalBatchSchema,
+  proposalItemSchema,
   type ProposalItem,
 } from "@/lib/ai/schemas/proposal-items";
+import {
+  meetingExtractionEntrySchema,
+  meetingExtractionSchema,
+  type MeetingExtractionEntry,
+} from "@/lib/ai/schemas/meeting-extraction";
 import { newId } from "@/lib/utils/id";
 
 export type ProposalRow = typeof schema.aiProposals.$inferSelect;
+
+function normalizeEntries(
+  items: ProposalItem[] | MeetingExtractionEntry[],
+): MeetingExtractionEntry[] {
+  return items.map((entry) =>
+    "item" in entry ? entry : { item: entry },
+  );
+}
+
+function parseStoredEntries(itemsJson: string): MeetingExtractionEntry[] {
+  const raw = JSON.parse(itemsJson) as unknown;
+  const arr = Array.isArray(raw) ? raw : [];
+  return arr.map((r) =>
+    r && typeof r === "object" && "item" in r
+      ? meetingExtractionEntrySchema.parse(r)
+      : { item: proposalItemSchema.parse(r) },
+  );
+}
 
 export class ProposalService {
   constructor(private db: AppDatabase) {}
 
   parseItems(row: ProposalRow): ProposalItem[] {
-    const parsed = JSON.parse(row.itemsJson) as unknown;
-    const items = Array.isArray(parsed) ? parsed : [];
-    return proposalBatchSchema.parse({ items }).items;
+    return parseStoredEntries(row.itemsJson).map((e) => e.item);
+  }
+
+  parseEntries(row: ProposalRow): MeetingExtractionEntry[] {
+    return parseStoredEntries(row.itemsJson);
   }
 
   getAppliedIndexes(row: ProposalRow): number[] {
@@ -25,11 +50,12 @@ export class ProposalService {
 
   async createBatch(input: {
     projectId: string;
-    items: ProposalItem[];
+    items: ProposalItem[] | MeetingExtractionEntry[];
     sourceLabel?: string;
     meetingId?: string;
   }) {
-    const validated = proposalBatchSchema.parse({ items: input.items });
+    const entries = normalizeEntries(input.items);
+    meetingExtractionSchema.parse({ items: entries });
     const id = newId();
     const now = new Date();
     await this.db.insert(schema.aiProposals).values({
@@ -38,7 +64,7 @@ export class ProposalService {
       projectId: input.projectId,
       meetingId: input.meetingId ?? null,
       sourceLabel: input.sourceLabel ?? null,
-      itemsJson: JSON.stringify(validated.items),
+      itemsJson: JSON.stringify(entries),
       appliedIndexesJson: JSON.stringify([]),
       status: "pending",
       createdAt: now,
