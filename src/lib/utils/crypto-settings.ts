@@ -54,5 +54,11 @@ export function decryptSetting(stored: string): string {
 }
 
 export function isSensitiveSettingKey(key: string): boolean {
-  return key === "openai_api_key" || key === "feishu_webhook_url";
+  return (
+    key === "openai_api_key" ||
+    key === "feishu_webhook_url" ||
+    key === "dify_key_suggest" ||
+    key === "dify_key_chat" ||
+    key === "dify_key_meeting"
+  );
 }

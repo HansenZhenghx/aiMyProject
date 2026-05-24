@@ -11,7 +11,12 @@ const KEYS = {
   obsidianVaultPath: "obsidian_vault_path",
   openaiApiKey: "openai_api_key",
   llmBaseUrl: "llm_base_url",
+  llmModel: "llm_model",
   feishuWebhook: "feishu_webhook_url",
+  difyBaseUrl: "dify_base_url",
+  difyKeySuggest: "dify_key_suggest",
+  difyKeyChat: "dify_key_chat",
+  difyKeyMeeting: "dify_key_meeting",
 } as const;
 
 export class SettingsService {
@@ -38,44 +43,71 @@ export class SettingsService {
       });
   }
 
-  async getObsidianVaultPath() {
-    return this.get(KEYS.obsidianVaultPath);
+  private async deleteKey(key: string) {
+    await this.db
+      .delete(schema.appSettings)
+      .where(eq(schema.appSettings.key, key));
   }
 
-  async setObsidianVaultPath(vaultPath: string) {
-    await this.set(KEYS.obsidianVaultPath, vaultPath);
-  }
-
-  async getFeishuWebhook() {
-    return this.get(KEYS.feishuWebhook);
-  }
+  async getObsidianVaultPath() { return this.get(KEYS.obsidianVaultPath); }
+  async setObsidianVaultPath(path: string) { await this.set(KEYS.obsidianVaultPath, path); }
+  async getFeishuWebhook() { return this.get(KEYS.feishuWebhook); }
+  async getOpenAiApiKey() { return this.get(KEYS.openaiApiKey); }
+  async getLlmBaseUrl() { return this.get(KEYS.llmBaseUrl); }
+  async getLlmModel() { return this.get(KEYS.llmModel); }
+  async getDifyBaseUrl() { return this.get(KEYS.difyBaseUrl); }
+  async getDifyKeySuggest() { return this.get(KEYS.difyKeySuggest); }
+  async getDifyKeyChat() { return this.get(KEYS.difyKeyChat); }
+  async getDifyKeyMeeting() { return this.get(KEYS.difyKeyMeeting); }
 
   async getIntegrationSettings() {
+    const feishuWebhook = await this.get(KEYS.feishuWebhook);
+    const difyKeySuggest = await this.get(KEYS.difyKeySuggest);
+    const difyKeyChat = await this.get(KEYS.difyKeyChat);
+    const difyKeyMeeting = await this.get(KEYS.difyKeyMeeting);
     return {
       obsidianVaultPath: await this.get(KEYS.obsidianVaultPath),
-      openaiApiKey: await this.get(KEYS.openaiApiKey),
-      llmBaseUrl: await this.get(KEYS.llmBaseUrl),
-      feishuWebhook: await this.get(KEYS.feishuWebhook),
+      difyBaseUrl: await this.get(KEYS.difyBaseUrl),
+      difyKeySuggestConfigured: Boolean(difyKeySuggest?.trim()),
+      difyKeyChatConfigured: Boolean(difyKeyChat?.trim()),
+      difyKeyMeetingConfigured: Boolean(difyKeyMeeting?.trim()),
+      feishuWebhookConfigured: Boolean(feishuWebhook?.trim()),
     };
   }
 
   async saveIntegrationSettings(input: {
     obsidianVaultPath?: string;
-    openaiApiKey?: string;
-    llmBaseUrl?: string;
+    difyBaseUrl?: string;
+    difyKeySuggest?: string;
+    difyKeyChat?: string;
+    difyKeyMeeting?: string;
     feishuWebhook?: string;
   }) {
     if (input.obsidianVaultPath !== undefined) {
       await this.set(KEYS.obsidianVaultPath, input.obsidianVaultPath);
     }
-    if (input.openaiApiKey !== undefined) {
-      await this.set(KEYS.openaiApiKey, input.openaiApiKey);
+    if (input.difyBaseUrl !== undefined) {
+      await this.set(KEYS.difyBaseUrl, input.difyBaseUrl);
     }
-    if (input.llmBaseUrl !== undefined) {
-      await this.set(KEYS.llmBaseUrl, input.llmBaseUrl);
+    if (input.difyKeySuggest !== undefined) {
+      input.difyKeySuggest.trim()
+        ? await this.set(KEYS.difyKeySuggest, input.difyKeySuggest.trim())
+        : await this.deleteKey(KEYS.difyKeySuggest);
+    }
+    if (input.difyKeyChat !== undefined) {
+      input.difyKeyChat.trim()
+        ? await this.set(KEYS.difyKeyChat, input.difyKeyChat.trim())
+        : await this.deleteKey(KEYS.difyKeyChat);
+    }
+    if (input.difyKeyMeeting !== undefined) {
+      input.difyKeyMeeting.trim()
+        ? await this.set(KEYS.difyKeyMeeting, input.difyKeyMeeting.trim())
+        : await this.deleteKey(KEYS.difyKeyMeeting);
     }
     if (input.feishuWebhook !== undefined) {
-      await this.set(KEYS.feishuWebhook, input.feishuWebhook);
+      input.feishuWebhook.trim()
+        ? await this.set(KEYS.feishuWebhook, input.feishuWebhook.trim())
+        : await this.deleteKey(KEYS.feishuWebhook);
     }
   }
 }
