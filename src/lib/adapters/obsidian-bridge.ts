@@ -33,7 +33,12 @@ export class ObsidianBridge {
   }
 
   projectDir(projectFolder: string): string {
-    return path.join(this.vaultRoot, projectFolder.replace(/^\//, ""));
+    const resolved = path.join(this.vaultRoot, projectFolder.replace(/^\//, ""));
+    // Guard against path traversal escaping the vault root
+    if (!resolved.startsWith(this.vaultRoot + path.sep) && resolved !== this.vaultRoot) {
+      throw new Error(`projectFolder '${projectFolder}' escapes vault root`);
+    }
+    return resolved;
   }
 
   resolveAbsolute(relativePath: string): string {

@@ -164,7 +164,13 @@ export async function analyzeNotes(
       context,
       content: combined,
     });
-    const parsed = meetingExtractionSchema.parse(raw);
+
+    // Parse with fallback for empty/invalid responses
+    const result = meetingExtractionSchema.safeParse(raw);
+    if (!result.success || result.data.items.length === 0) {
+      return { batchId: "", itemCount: 0 };
+    }
+    const parsed = result.data;
 
     // Import here to avoid circular dep
     const { ProposalService } = await import("@/lib/domain/proposal-service");
