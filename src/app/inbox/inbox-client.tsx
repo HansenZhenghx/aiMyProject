@@ -32,6 +32,28 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
     });
   };
 
+  const [ignoring, setIgnoring] = useState<string | null>(null);
+
+  const ignoreBatch = async (batchId: string) => {
+    setIgnoring(batchId);
+    try {
+      const res = await fetch(`/api/proposals/${batchId}/ignore`, {
+        method: "POST",
+      });
+
+      if (!res.ok) {
+        const err = (await res.json()) as { error?: string };
+        toast.error(err.error ?? "忽略失败");
+        return;
+      }
+
+      toast.success("已忽略该批提案");
+      router.refresh();
+    } finally {
+      setIgnoring(null);
+    }
+  };
+
   const applyBatch = async (batch: InboxBatchView) => {
     const indexes = (selected[batch.id] ?? []).filter(
       (i) => !batch.items.find((it) => it.index === i)?.applied,
@@ -93,9 +115,18 @@ export function InboxClient({ batches }: { batches: InboxBatchView[] }) {
                     打开该项目看板 →
                   </Link>
                 </div>
-                <Button onClick={() => applyBatch(batch)}>
-                  应用选中 ({picked})
-                </Button>
+                <div className="flex gap-2">
+                  <Button onClick={() => applyBatch(batch)}>
+                    应用选中 ({picked})
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={ignoring === batch.id}
+                    onClick={() => ignoreBatch(batch.id)}
+                  >
+                    忽略整批
+                  </Button>
+                </div>
               </div>
               {/* Mobile card view */}
               <div className="space-y-2 sm:hidden">
