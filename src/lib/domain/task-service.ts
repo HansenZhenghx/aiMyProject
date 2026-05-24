@@ -85,6 +85,10 @@ export class TaskService {
     return row;
   }
 
+  async delete(id: string) {
+    await this.db.delete(schema.tasks).where(eq(schema.tasks.id, id));
+  }
+
   async findByTitle(projectId: string, title: string) {
     const rows = await this.db
       .select()

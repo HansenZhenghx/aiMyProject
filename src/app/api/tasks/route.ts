@@ -23,11 +23,29 @@ export async function PATCH(request: NextRequest) {
   if (!id) {
     return NextResponse.json({ error: "id is required" }, { status: 400 });
   }
-  const body = (await request.json()) as { status?: string };
-  if (!body.status) {
-    return NextResponse.json({ error: "status is required" }, { status: 400 });
+  const body = (await request.json()) as {
+    status?: string;
+    title?: string;
+    dueDate?: string | null;
+    priority?: string;
+    description?: string | null;
+    assignee?: string | null;
+  };
+  const service = new TaskService(getDb());
+  const task = await service.update(id, body);
+  if (!task) {
+    return NextResponse.json({ error: "Task not found" }, { status: 404 });
+  }
+  return NextResponse.json(task);
+}
+
+export async function DELETE(request: NextRequest) {
+  await ensureDbReady();
+  const id = request.nextUrl.searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "id is required" }, { status: 400 });
   }
   const service = new TaskService(getDb());
-  const task = await service.updateStatus(id, body.status);
-  return NextResponse.json(task);
+  await service.delete(id);
+  return NextResponse.json({ ok: true });
 }
