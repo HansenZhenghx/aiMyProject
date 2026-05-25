@@ -4,10 +4,12 @@ services:
     ports:
       - "3000:3000"
     restart: unless-stopped
+    # NOTE: If LLM_BASE_URL in .env.local points to localhost, change it to
+    # http://host.docker.internal:<port> before running docker compose up.
     env_file: .env.local
     environment:
-      DATABASE_URL: "file:./data/pm.db"
-      STORAGE_PATH: "./storage"
+      DATABASE_URL: "file:/app/data/pm.db"
+      STORAGE_PATH: "/app/storage"
       OBSIDIAN_VAULT_PATH: "/app/obsidian"
     volumes:
       - ai-pm-data:/app/data
