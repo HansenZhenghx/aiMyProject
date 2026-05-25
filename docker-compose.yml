@@ -1,0 +1,20 @@
+services:
+  ai-pm:
+    build: .
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    env_file: .env.local
+    environment:
+      DATABASE_URL: "file:./data/pm.db"
+      STORAGE_PATH: "./storage"
+      OBSIDIAN_VAULT_PATH: "/app/obsidian"
+    volumes:
+      - ai-pm-data:/app/data
+      - ai-pm-storage:/app/storage
+      - ai-pm-obsidian:/app/obsidian
+
+volumes:
+  ai-pm-data:
+  ai-pm-storage:
+  ai-pm-obsidian:
