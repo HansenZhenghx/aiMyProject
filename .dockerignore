@@ -15,3 +15,9 @@ tests
 .git
 .gitignore
 tsconfig.tsbuildinfo
+.worktrees
+scripts
+.env.example
+vitest.config.ts
+components.json
+.DS_Store
