@@ -5,10 +5,10 @@ set -e
 chown -R nextjs:nodejs /app/data /app/storage /app/obsidian 2>/dev/null \
   || echo "WARNING: chown /app/{data,storage,obsidian} failed — check volume permissions" >&2
 
-# 以 nextjs 用户执行（exec 确保信号直达 node 进程）
-exec su-exec nextjs sh -c "
-  echo '[entrypoint] Running DB migrations...' && \
-  npm run db:migrate && \
-  echo '[entrypoint] Starting Next.js...' && \
-  npm run start
-"
+# 运行数据库迁移（以 nextjs 用户执行）
+echo '[entrypoint] Running DB migrations...'
+su-exec nextjs npm run db:migrate
+
+# 启动 Next.js（exec 确保 SIGTERM 直达 node 进程）
+echo '[entrypoint] Starting Next.js...'
+exec su-exec nextjs npm run start
