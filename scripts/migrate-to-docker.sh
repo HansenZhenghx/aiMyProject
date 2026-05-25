@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# 确保脚本始终在项目根目录运行
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "${SCRIPT_DIR}/.."
+
+trap 'error "迁移意外中断（line $LINENO），请检查 Docker volume 状态"' ERR
+
 # 颜色输出
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -26,6 +32,7 @@ docker volume inspect ai-pm-obsidian > /dev/null 2>&1 || \
 
 # ── 迁移 data/ (SQLite) ───────────────────────────────────────────────────
 
+warn "迁移前请确认应用已停止（docker compose down），否则可能产生损坏的 SQLite 数据库文件"
 info "迁移 data/ 目录到 ai-pm-data volume..."
 if [ ! -d "./data" ] || [ -z "$(ls -A ./data 2>/dev/null)" ]; then
   warn "本机 ./data 目录为空，跳过数据库迁移（容器首次启动时会自动创建空库）"
@@ -33,7 +40,7 @@ else
   docker run --rm \
     -v "$(pwd)/data:/source:ro" \
     -v "ai-pm-data:/dest" \
-    alpine sh -c "cp -rp /source/. /dest/ && echo 'data 迁移完成'"
+    alpine:3 sh -c "cp -rp /source/. /dest/"
   info "data/ 迁移成功"
 fi
 
@@ -46,7 +53,7 @@ else
   docker run --rm \
     -v "$(pwd)/storage:/source:ro" \
     -v "ai-pm-storage:/dest" \
-    alpine sh -c "cp -rp /source/. /dest/ && echo 'storage 迁移完成'"
+    alpine:3 sh -c "cp -rp /source/. /dest/"
   info "storage/ 迁移成功"
 fi
 
@@ -65,7 +72,7 @@ else
   docker run --rm \
     -v "${VAULT_PATH}:/source:ro" \
     -v "ai-pm-obsidian:/dest" \
-    alpine sh -c "cp -rp /source/. /dest/ && echo 'obsidian 迁移完成'"
+    alpine:3 sh -c "cp -rp /source/. /dest/"
   info "Obsidian Vault 迁移成功"
 fi
 
@@ -74,9 +81,9 @@ fi
 echo ""
 info "验证迁移结果..."
 
-DATA_COUNT=$(docker run --rm -v ai-pm-data:/data alpine sh -c "find /data -type f | wc -l" 2>/dev/null || echo 0)
-STORAGE_COUNT=$(docker run --rm -v ai-pm-storage:/storage alpine sh -c "find /storage -type f | wc -l" 2>/dev/null || echo 0)
-OBSIDIAN_COUNT=$(docker run --rm -v ai-pm-obsidian:/obsidian alpine sh -c "find /obsidian -type f | wc -l" 2>/dev/null || echo 0)
+DATA_COUNT=$(docker run --rm -v ai-pm-data:/data alpine:3 sh -c "find /data -type f | wc -l")
+STORAGE_COUNT=$(docker run --rm -v ai-pm-storage:/storage alpine:3 sh -c "find /storage -type f | wc -l")
+OBSIDIAN_COUNT=$(docker run --rm -v ai-pm-obsidian:/obsidian alpine:3 sh -c "find /obsidian -type f | wc -l")
 
 echo ""
 echo "  ai-pm-data    : ${DATA_COUNT} 个文件"
