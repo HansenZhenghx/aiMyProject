@@ -1,0 +1,17 @@
+node_modules
+.next
+data
+storage
+local.db
+*.db
+*.db-shm
+*.db-wal
+:memory:-shm
+:memory:-wal
+.env.local
+.env
+docs
+tests
+.git
+.gitignore
+tsconfig.tsbuildinfo
