@@ -17,8 +17,9 @@ FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-# 创建非 root 用户
-RUN addgroup --system --gid 1001 nodejs \
+# 安装 su-exec 并创建非 root 用户
+RUN apk add --no-cache su-exec \
+ && addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs
 
 # 创建挂载目录并设置权限（named volume 首次挂载时继承此权限）
@@ -32,10 +33,10 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle.config.ts ./drizzle.config.ts
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
 
-USER nextjs
 EXPOSE 3000
 ENV PORT=3000
 
-# 启动前执行数据库迁移
-CMD ["sh", "-c", "npm run db:migrate && npm run start"]
+ENTRYPOINT ["/app/entrypoint.sh"]
